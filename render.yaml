@@ -1,0 +1,12 @@
+# Render deploy config: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: hidden-dark-lord
+    runtime: python
+    plan: free
+    buildCommand: echo "No dependencies to install"
+    startCommand: python3 server.py
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
