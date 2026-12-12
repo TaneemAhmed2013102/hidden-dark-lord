@@ -15,7 +15,11 @@ function toast(text) {
   setTimeout(() => t.remove(), 3700);
 }
 
+/* Home remembers which board was open, so the main page can lead back to it. */
+function homeLink(code) { document.getElementById('homebtn').href = code ? `/?home&board=${encodeURIComponent(code)}` : '/?home'; }
+
 function askCode(msg = '') {
+  homeLink(null);
   B.mode = 'ask'; Sound.ending(null);
   $screen.innerHTML = `<div class="board-ask"><div class="logo crest">${SIGIL.crest}</div><h1 class="title">The Game Board</h1>
     <div class="parch burnt"><p>Type the room code to watch. You don't need a name, and you won't join the game.</p>
@@ -37,6 +41,7 @@ function askCode(msg = '') {
 
 function start(code) {
   B.code = code; B.first = true;
+  homeLink(code);
   if (B.es) B.es.close();
   const es = new EventSource(`/api/stream?code=${encodeURIComponent(code)}`);
   B.es = es;

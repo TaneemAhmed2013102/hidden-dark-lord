@@ -191,15 +191,22 @@ function returnToRoom({ code, token }) {
   connect();
 }
 
-/* The main page was opened on purpose while this browser still has a place in a room: keep the way back. */
+/* The main page was opened on purpose: keep the way back. From the shared board it leads to that board,
+   otherwise to this browser's own place in a room. */
 async function offerReturn() {
+  const board = new URLSearchParams(location.search).get('board');
+  if (board) {
+    const r = await fetch(`/api/check?code=${encodeURIComponent(board)}`).catch(() => null), el = document.getElementById('back');
+    if (r?.ok && el) el.innerHTML = `<a class="btn block" href="/board?room=${encodeURIComponent(board)}">↩ Return to the board · ${esc(board)}</a>`;
+    if (r?.ok) return;
+  }
   const mine = store.get();
   if (!mine) return;
   const r = await fetch(`/api/check?code=${encodeURIComponent(mine.code)}&token=${encodeURIComponent(mine.token)}`).catch(() => null);
   if (r?.status === 404) { store.clear(); return; }
   const el = document.getElementById('back');
   if (!r?.ok || !el) return;
-  el.innerHTML = `<button class="btn block">↩ Return to room ${esc(mine.code)}</button>`;
+  el.innerHTML = `<button class="btn block">↩ Return to my game · ${esc(mine.code)}</button>`;
   el.firstChild.onclick = () => { history.replaceState(null, '', '/'); returnToRoom(mine); };
 }
 

@@ -60,7 +60,7 @@ The Spellbook, a spell that everyone sees, and the rule book.
 
 If a phone locks or reloads, it rejoins automatically. When a game has ended, new players can join with the same code and play in the next game. The host can restart a running game for everyone with the **↻** button at the top: everyone who is online gets a new secret role and new spells. Players who are offline at that moment are removed and can join again when that game ends. If fewer than 5 are left, the room goes back to the lobby.
 
-Anyone can quit a running game with the **⏻** button at the top. A bot takes their place with the same role, so the others can play on. If the host quits, another player becomes the host. If no other people are left, the game ends. **Home** on the shared board always opens the main page; if that browser still has a place in a room, a button there leads back to it.
+Anyone can quit a running game with the **⏻** button at the top. A bot takes their place with the same role, so the others can play on. If the host quits, another player becomes the host. If no other people are left, the game ends. **Home** on the shared board always opens the main page; a button there leads back to the same board.
 
 Press `Ctrl+C` in the terminal to stop the server.
 

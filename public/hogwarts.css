@@ -255,7 +255,7 @@ body[data-act="2"] .dementors { opacity: .62; } body[data-act="3"] .dementors { 
 .ask-restart { box-sizing: border-box; padding: 20px 20px 22px !important; background: #17132c; } .ask-restart p { margin: 0 0 8px; line-height: 1.35; } .ask-gone { padding: 7px 10px; border-radius: 10px; background: rgba(192, 40, 60, .25); } .ask-gone b { color: #ffb3c4; } .ask-restart .btn { min-width: 0; padding-inline: 6px; } .modal:has(> .ask-restart) { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 380px) { .ask-restart { padding-inline: 14px !important; } .ask-restart .btn { font-size: .88rem; } }
 
-#back:not(:empty) { margin-bottom: 16px; }
+#back:not(:empty) { margin-bottom: 16px; } #back .btn { box-sizing: border-box; text-decoration: none; }
 
 /* light turns slowly over every Patronus and Dark Mark: on the tracks (board, phone, computer) and in the hand */
 .slot.on { position: relative; overflow: hidden; } .decree:not(.facedown) .decree-inner { overflow: hidden; }
