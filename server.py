@@ -19,9 +19,11 @@ import socket
 import string
 import threading
 import time
+import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
+from bot_players import choose, think_time
 from game import Game, GameError
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -105,6 +107,42 @@ def public_url(headers):
     return f"http://{lan_ip()}:{PORT}"
 
 
+def play_bots(game, now):
+    """Let each bot that has something to do think for a moment and then act. Returns True if one acted."""
+    acted = False
+    for p in game.bots():
+        action = choose(game.view(p.id))
+        if not action:
+            p.bot_at = None
+        elif p.bot_at is None:
+            p.bot_at = now + think_time(game.phase) * SPEED
+        elif now >= p.bot_at:
+            p.bot_at = None
+            try:
+                game.action(p.id, action)
+                acted = True
+            except GameError:
+                pass  # refused: it thinks again
+    return acted
+
+
+def bot_loop():
+    while True:
+        time.sleep(min(0.3, 0.3 * SPEED))
+        with LOCK:
+            now, changed = time.time(), []
+            for code, game in ROOMS.items():
+                if game.g and CLIENTS.get(code):  # bots wait while nobody is watching
+                    try:
+                        if play_bots(game, now):
+                            game._sent = game.version
+                            changed.append(code)
+                    except Exception:  # one broken room must not stop the bots everywhere
+                        traceback.print_exc()
+        for code in changed:
+            broadcast(code)
+
+
 def cleanup_loop():
     while True:
         time.sleep(600)
@@ -154,7 +192,7 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 game = ROOMS.get(code)
                 if not game or (token and not game.by_token(token)):
-                    return self.send_json({"ok": False}, 404)
+                    return self.send_json({"ok": False, "room": bool(game)}, 404)  # room: it exists, but without this player
             return self.send_json({"ok": True})
         if path == "/api/health":
             return self.send_json({"ok": True})
@@ -271,6 +309,8 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     threading.Thread(target=cleanup_loop, daemon=True).start()
+    threading.Thread(target=bot_loop, daemon=True).start()
+    ThreadingHTTPServer.request_queue_size = 128  # everyone may scan the QR code at the same moment
     server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     server.daemon_threads = True
     if HOSTED:

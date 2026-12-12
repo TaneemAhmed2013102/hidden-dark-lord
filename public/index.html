@@ -7,17 +7,42 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>The Hidden Dark Lord</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏮</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/hogwarts.css">
+  <link rel="stylesheet" href="/invite.css">
+  <link rel="stylesheet" href="/home.css">
+  <link rel="stylesheet" href="/dial.css">
+  <link rel="stylesheet" href="/spells.css">
+  <link rel="stylesheet" href="/scenes.css">
+  <link rel="stylesheet" href="/rules.css">
+  <!-- a computer gets the one-page layout; phones, tablets and narrow windows get the compact one -->
+  <link rel="stylesheet" href="/wide.css" media="(min-width: 1100px) and (pointer: fine)">
+  <link rel="stylesheet" href="/mobile.css" media="not all and (min-width: 1100px) and (pointer: fine)">
+  <link rel="manifest" href="/app.webmanifest">
+  <link rel="apple-touch-icon" href="/icon-180.png">
+  <meta name="apple-mobile-web-app-title" content="Dark Lord">
+  <meta name="mobile-web-app-capable" content="yes">
 </head>
 <body>
   <canvas id="fx"></canvas>
   <div id="screen"></div>
   <div id="cinema"></div>
+  <div id="dock" aria-hidden="true"></div>
+  <button id="bookbtn" class="hidden" type="button" aria-label="Open your Spellbook"></button>
   <div id="modal-root"></div>
   <div id="toasts"></div>
   <script src="/fx.js"></script>
+  <script src="/sound.js"></script>
+  <script src="/world.js"></script>
   <script src="/common.js"></script>
+  <script src="/scenes.js"></script>
+  <script src="/icons.js"></script>
+  <script src="/invite.js"></script>
+  <script src="/home.js"></script>
+  <script src="/screen.js"></script>
+  <script src="/rules.js"></script>
+  <script src="/dial.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

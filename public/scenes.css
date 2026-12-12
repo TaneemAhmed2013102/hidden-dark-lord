@@ -1,0 +1,53 @@
+/* scenes.js: a Horcrux is destroyed, and unrest. The object appears at 2.1 s and is struck at 3.3 s. */
+.hx-stage { position: relative; display: grid; place-items: center; z-index: 1; } .hx-stage > * { grid-area: 1 / 1; }
+.hx { width: min(66vw, 38vh, 330px); height: auto; aspect-ratio: 1; overflow: visible; filter: drop-shadow(0 0 22px rgba(99, 224, 143, .65)); animation: hxIn .8s 2.1s cubic-bezier(.2, 1.4, .4, 1) both; } @keyframes hxIn { from { transform: scale(.2); opacity: 0; } }
+.hx g, .hx path, .hx circle, .hx ellipse { transform-box: fill-box; transform-origin: center; }
+.hx-obj { animation: hxTremble .09s 2.8s 6 alternate; } @keyframes hxTremble { from { transform: translate(-3px, 1px) rotate(-1deg); } to { transform: translate(3px, -1px) rotate(1deg); } }
+.scene .hx-stage ~ .cine-title, .scene .hx-stage ~ .cine-sub { position: relative; z-index: 2; text-shadow: 0 2px 4px #000, 0 0 16px #000, 0 0 30px #000; }
+/* weapons */
+.hx-fang { animation: hxStab 1.9s 2.75s cubic-bezier(.6, 0, .3, 1) both; } @keyframes hxStab { 0% { transform: translate(46px, -150px) rotate(26deg); opacity: 0; } 12% { opacity: 1; } 29%, 70% { transform: none; opacity: 1; } 100% { transform: translate(0, 12px); opacity: 0; } }
+.hx-sword { animation: hxSlash 1.5s 2.8s cubic-bezier(.7, 0, .2, 1) both; } @keyframes hxSlash { 0% { transform: translate(90px, -230px) rotate(38deg); opacity: 0; } 12% { opacity: 1; } 33% { transform: translate(0, 24px); } 60% { transform: translate(0, 40px); opacity: 1; } 100% { transform: translate(0, 70px); opacity: 0; } }
+/* the ring and the locket break in two */
+.hx-left { animation: hxLeft 2.6s 3.3s cubic-bezier(.2, .7, .5, 1) both; } .hx-right { animation: hxRight 2.6s 3.3s cubic-bezier(.2, .7, .5, 1) both; }
+@keyframes hxLeft { 40% { transform: translate(-44px, -10px) rotate(-18deg); opacity: 1; } 100% { transform: translate(-84px, 90px) rotate(-62deg); opacity: 0; } } @keyframes hxRight { 40% { transform: translate(44px, -10px) rotate(18deg); opacity: 1; } 100% { transform: translate(84px, 90px) rotate(62deg); opacity: 0; } }
+.hx-crack { stroke-dasharray: 1; stroke-dashoffset: 1; filter: drop-shadow(0 0 5px #9fd0ff); animation: castThread .35s 3.1s forwards, hxGone .6s 3.7s forwards; } @keyframes hxGone { to { opacity: 0; } }
+.hx-spire .hx-obj > circle, .hx-spire .hx-obj > path:not(.hx-crack) { animation: hxSinge 2s 3.5s both; } @keyframes hxSinge { to { opacity: .12; transform: translateY(26px) scale(.9); } }
+/* the diary */
+.hx-ink > * { animation: hxInk 1.5s calc(3.3s + var(--i) * .13s) cubic-bezier(.2, .8, .4, 1) both; } @keyframes hxInk { from { transform: scale(0); } to { transform: scale(1.7); } }
+.hx-rays { opacity: 0; filter: drop-shadow(0 0 8px #7f9dff); animation: hxRays 1.6s 3.35s ease-out; } @keyframes hxRays { 0% { opacity: 0; transform: scale(.2); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.35); } }
+.hx-library { animation: hxIn .8s 2.1s cubic-bezier(.2, 1.4, .4, 1) both, hxWither 1.1s 5s forwards; } @keyframes hxWither { to { opacity: .15; transform: scale(.82) rotate(-4deg); } }
+/* the cup */
+.hx-melt { transform-origin: 50% 100% !important; animation: hxTremble .09s 2.8s 6 alternate, hxMelt 2.3s 3.45s cubic-bezier(.5, 0, .7, 1) forwards; } @keyframes hxMelt { 35% { transform: scale(1.08, .84) skewX(-5deg); } 70% { transform: scale(1.24, .4) skewX(6deg); opacity: 1; } 100% { transform: scale(1.5, .04); opacity: 0; } }
+.hx-pool { animation: hxPool 2.3s 3.6s both; } @keyframes hxPool { from { transform: scale(0); } }
+.hx-coins g { animation: hxCoin 1.5s calc(2.5s + var(--i) * .16s) cubic-bezier(.2, .6, .6, 1) both; } @keyframes hxCoin { 0% { transform: translate(0, 0) scale(.3); opacity: 0; } 15% { opacity: 1; } 45% { transform: translate(calc(var(--x) * .6), -150px) rotate(200deg); } 100% { transform: translate(var(--x), 16px) rotate(520deg); opacity: 1; } }
+/* the diadem */
+.hx-hall .hx-obj { animation: hxTremble .09s 2.8s 6 alternate, hxBurn 2.6s 3.5s forwards; } @keyframes hxBurn { 30% { filter: sepia(1) saturate(5) hue-rotate(-18deg) brightness(1.15); } 60% { filter: brightness(.22); transform: none; opacity: 1; } 100% { filter: brightness(.05); transform: translateY(46px) scale(1.04, .3); opacity: 0; } }
+/* the snake */
+.hx-body { stroke-dasharray: 60 0; } .hx-snake { animation: hxSway .5s 2.2s 2 ease-in-out alternate, hxDust 2.2s 3.5s forwards; } @keyframes hxSway { to { transform: rotate(4deg) translateX(5px); } } @keyframes hxDust { 25% { transform: rotate(-7deg); filter: grayscale(.6); opacity: 1; } 100% { transform: translateY(30px) scale(1.15, .7); filter: grayscale(1) blur(9px); opacity: 0; } }
+.hx-tongue { animation: hxTongue .28s 2.4s 4 alternate both; transform-origin: 50% 0 !important; } @keyframes hxTongue { from { transform: scaleY(0); } }
+
+.lead, .mapwrap.found { animation: hxGone .5s 2s forwards; } .hx-end { padding: 5px 18px; border-radius: 14px; background: rgba(8, 4, 16, .72); }
+
+/* six maps, each on its own paper and opening in its own way */
+.mapsheet .thin { stroke-width: .9; opacity: .75; } .mapsheet .dot { fill: #6b4316; stroke: none; animation: mapDot 1.1s infinite alternate; } @keyframes mapDot { to { opacity: .35; } } .mapsheet .way-line { fill: none; stroke: none; }
+.mapsheet .way { fill: none; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: castThread 1.35s .6s linear forwards; }
+.maploc { padding: 2px 8px; border-radius: 8px; max-width: 42%; }
+.map-library .mapsheet { background: radial-gradient(ellipse at 50% 40%, #efe2cf, #cfae8c 75%, #84553a); transform-origin: 0 50%; animation: mapPage 1s cubic-bezier(.3, .9, .4, 1) both; } .map-library .mapsheet .ink { stroke: #6e2320; } .map-library .maploc { color: #5a1512; } @keyframes mapPage { from { transform: rotateY(-115deg); opacity: 0; } }
+.map-spire .mapsheet { background: radial-gradient(ellipse at 50% 35%, #2b3f86, #141c4a 70%, #080b22); animation: mapSpin 1s cubic-bezier(.2, 1, .4, 1) both; } .map-spire .mapsheet .ink { stroke: #cfdcff; } .map-spire .mapsheet .dot { fill: #ffe9a8; } .map-spire .mapsheet .step { fill: #ffd87a; } .map-spire .maploc { color: #ffe9b8; } @keyframes mapSpin { from { transform: rotate(-160deg) scale(.1); opacity: 0; } }
+.map-vault .mapsheet { background: radial-gradient(ellipse at 50% 40%, #e9d08c, #b08a3c 72%, #4f3a14); animation: mapDrop .9s cubic-bezier(.3, 1.4, .5, 1) both; } .map-vault .mapsheet .ink { stroke: #4a3008; } .map-vault .maploc { color: #2e1c02; } .way.cart { stroke: #5a3a0a; stroke-width: 5; opacity: .75; } @keyframes mapDrop { from { transform: translateY(-120%) rotate(-7deg); opacity: 0; } }
+.map-grove .mapsheet { background: radial-gradient(ellipse at 50% 40%, #cfdcae, #87a068 72%, #2d4227); animation: mapGrow 1s cubic-bezier(.2, 1.2, .4, 1) both; transform-origin: 50% 100%; } .map-grove .mapsheet .ink { stroke: #1f3d1c; } .map-grove .mapsheet .step { fill: #3a2408; } .map-grove .maploc { color: #12290f; background: rgba(214, 226, 182, .8); } @keyframes mapGrow { from { transform: scaleY(0); opacity: 0; } }
+.map-conservatory .mapsheet { background: radial-gradient(ellipse at 50% 40%, #a9d8c8, #3f8577 72%, #0d3330); animation: mapPool 1s ease-out both; } .map-conservatory .mapsheet .ink { stroke: #07312d; } .map-conservatory .maploc { color: #042420; background: rgba(150, 205, 190, .75); } .way.snake { stroke: #155a35; stroke-width: 8; } .map-conservatory .head { fill: #0d4527; } @keyframes mapPool { from { clip-path: circle(0 at 12% 12%); } to { clip-path: circle(150% at 12% 12%); } }
+/* a drawn line needs its length on the six new maps */
+.mapsheet .ink { stroke-dashoffset: 0; }
+
+/* unrest */
+.un-crest { position: relative; width: min(46vw, 30vh, 250px); aspect-ratio: 100 / 116; z-index: 1; animation: unShake .12s .6s 7 linear alternate; } .un-crest svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 18px rgba(255, 90, 80, .45)); } .un-crest .sigil { vertical-align: 0; }
+@keyframes unShake { from { transform: translate(-5px, 2px) rotate(-1.6deg); } to { transform: translate(5px, -2px) rotate(1.6deg); } } .l1 .un-crest { animation-iteration-count: 3; }
+.un-cracks path { fill: none; stroke: #0b0612; stroke-width: 4.6; stroke-linejoin: round; } .un-cracks .hot { stroke: #ff6b4a; stroke-width: 1.5; animation: unHot 1s infinite alternate; } @keyframes unHot { to { stroke: #ffd04a; } } .un-cracks .new { stroke-dasharray: 1; stroke-dashoffset: 1; animation: castThread .7s .6s cubic-bezier(.3, 0, .2, 1) forwards; }
+.un-half { position: absolute; inset: 0; } .un-half.a { clip-path: polygon(-40% -20%, 52% -20%, 46% 12%, 56% 22%, 48% 35%, 55% 43%, 42% 53%, 50% 66%, 38% 79%, 46% 88%, 40% 130%, -40% 130%); animation: unA 2.3s 1.15s cubic-bezier(.3, .4, .6, 1) both; } .un-half.b { clip-path: polygon(140% -20%, 52% -20%, 46% 12%, 56% 22%, 48% 35%, 55% 43%, 42% 53%, 50% 66%, 38% 79%, 46% 88%, 40% 130%, 140% 130%); animation: unB 2.3s 1.15s cubic-bezier(.3, .4, .6, 1) both; }
+@keyframes unA { 35% { transform: translate(-16%, 0) rotate(-9deg); } 100% { transform: translate(-46%, 34%) rotate(-38deg); opacity: .2; } } @keyframes unB { 35% { transform: translate(16%, 0) rotate(9deg); } 100% { transform: translate(46%, 34%) rotate(38deg); opacity: .2; } }
+.un-flames { display: flex; gap: 14px; z-index: 1; } .un-flames i { font-style: normal; font-size: clamp(1.5rem, 5vh, 2.4rem); line-height: 1.2; filter: grayscale(1) brightness(.45); opacity: .6; } .un-flames .on { filter: drop-shadow(0 0 10px #ff6b3a); opacity: 1; } .un-flames .now { animation: unFlame .8s .7s cubic-bezier(.2, 1.8, .4, 1) both; } @keyframes unFlame { from { transform: scale(0); opacity: 0; } 50% { transform: scale(2); } }
+/* the Unrest dots on the tracks keep smouldering */
+.pip.on { animation: pipGlow 1.5s ease-in-out infinite alternate; } @keyframes pipGlow { to { transform: scale(1.35); box-shadow: 0 0 12px 3px #ff5a3c; background: #ff7a4a; } }
+@media (max-height: 520px) { .scene .mapwrap { width: 59vh; } .maploc span { font-size: 30px; } .maploc { font-size: .62rem; } .hx { width: 43vh; } .hx-end { padding: 1px 14px; } .un-crest { width: 34vh; } .un-flames i { font-size: 1.2rem; } }
+@media (prefers-reduced-motion: reduce) { .un-crest, .pip.on, .un-cracks .hot { animation: none; } }

@@ -1,0 +1,16 @@
+/* The bot dial in the lobby (dial.js) */
+.bot-slot:empty { display: none; }
+.bot-box { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 10px; padding: 10px 10px 4px; border-top: 1px dashed rgba(96, 52, 16, .5); }
+.dial { width: 116px; flex: none; touch-action: none; border-radius: 50%; -webkit-user-select: none; user-select: none; filter: drop-shadow(0 4px 7px rgba(50, 22, 4, .55)); }
+.dial:focus-visible { outline: 3px solid #7c1a10; outline-offset: 2px; } .dial:focus:not(:focus-visible) { outline: none; }
+.dial svg { display: block; width: 100%; }
+.dial-plate { fill: #1d1030; stroke: #d9ab55; stroke-width: 2; }
+.dial text { font-family: var(--title); font-weight: 700; font-size: 12px; text-anchor: middle; dominant-baseline: central; fill: #bda9d8; transition: fill .2s; }
+.dial text.on { fill: #ffe39a; } .dial text.off { opacity: .28; } .dial .dial-num { font-size: 26px; font-weight: 900; fill: #ffe9b8; }
+.dial-hand { transform-origin: 60px 60px; transition: transform .22s cubic-bezier(.3, 1.5, .5, 1); }
+.bot-words { display: grid; gap: 3px; min-width: 0; color: #2e1a0c; line-height: 1.2; } .bot-words > b { font-family: var(--title); font-size: .92rem; color: #6b1d10; } .bot-say { font-size: 1rem; }
+.bot-btns { display: flex; gap: 6px; margin-top: 5px; }
+.bot-btns button { min-width: 44px; height: 42px; padding: 0 10px; border-radius: 10px; border: 1px solid #6b3a12; background: linear-gradient(180deg, #f3d48d, #c3913d); color: #2a1a05; font: 700 .85rem var(--title); cursor: pointer; white-space: nowrap; } .bot-btns button[data-step="-1"], .bot-btns button[data-step="1"] { font-size: 1.35rem; line-height: 1; }
+.bot-btns button:disabled { opacity: .45; cursor: default; } .bot-btns button:focus-visible { outline: 2px solid #7c1a10; outline-offset: 2px; }
+@media (max-width: 350px) { .bot-box { gap: 9px; padding-inline: 0; } .dial { width: 100px; } .bot-btns button { min-width: 40px; padding: 0 7px; } }
+@media (prefers-reduced-motion: reduce) { .dial-hand, .dial text { transition: none; } }

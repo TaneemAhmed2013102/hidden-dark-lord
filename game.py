@@ -1,8 +1,13 @@
 """
 The Hidden Dark Lord - game engine.
 
-An original hidden-role game for 5-10 players. The Order of the Lantern must
-protect the academy; the Hollow Circle secretly serves the Dark Lord.
+A fan-made, Harry Potter themed hidden-role game for 5-10 players. The Order of
+the Phoenix must protect Hogwarts; the Death Eaters secretly serve Voldemort.
+
+The code keeps short neutral ids; players see the themed names:
+  hm = Albus Dumbledore, dp = Harry Potter (jobs that change every round)
+  ward = Patronus, curse = Dark Mark, anchor = Horcrux
+  banish = sent to Azkaban, truth = Veritaserum, peek = Prophecy Orb
 
 The engine is pure Python with no I/O. Timed transitions go through an
 injectable `schedule(fn, seconds)` so the server can use real timers and the
@@ -13,59 +18,71 @@ import random
 import secrets
 import time
 
+from bot_players import NAMES as BOT_NAMES
+
 # --------------------------------------------------------------------------
 # Static content
 # --------------------------------------------------------------------------
 
 LOCATIONS = [
-    {"id": "hall", "name": "Lantern Hall", "icon": "🏮"},
-    {"id": "library", "name": "Whispering Library", "icon": "📜"},
-    {"id": "spire", "name": "Star Spire", "icon": "🔭"},
-    {"id": "vault", "name": "Sunken Vault", "icon": "🗝️"},
-    {"id": "grove", "name": "Thornwood Grove", "icon": "🌿"},
-    {"id": "conservatory", "name": "Glass Conservatory", "icon": "🔮"},
+    {"id": "hall", "name": "Great Hall", "icon": "🏰"},
+    {"id": "library", "name": "Restricted Section", "icon": "📜"},
+    {"id": "spire", "name": "Astronomy Tower", "icon": "🔭"},
+    {"id": "vault", "name": "Gringotts Vault", "icon": "🗝️"},
+    {"id": "grove", "name": "Forbidden Forest", "icon": "🌲"},
+    {"id": "conservatory", "name": "Chamber of Secrets", "icon": "🐍"},
 ]
 ANCHOR_COUNT = 3
 
 SPELLS = {
-    "shield": {"name": "Aegis Shield", "icon": "🛡️",
-               "desc": "When a Truth Charm or Banishment targets you, block it."},
-    "echo": {"name": "Echo Charm", "icon": "🔔",
-             "desc": "Secretly learn which decree the last Headmaster discarded."},
-    "sight": {"name": "Second Sight", "icon": "👁️",
-              "desc": "Secretly see the top decree of the deck."},
-    "silver": {"name": "Silver Tongue", "icon": "🗣️",
-               "desc": "Your vote counts twice in this election."},
+    "shield": {"name": "Protego", "icon": "🛡️",
+               "desc": "Blocks Veritaserum or Azkaban when it is used on you.",
+               "when": "When someone gives you Veritaserum or orders you to Azkaban.",
+               "where": "The Protego button appears on your phone by itself at that moment."},
+    "echo": {"name": "Legilimens", "icon": "🧠",
+             "desc": "Read minds: secretly learn which decree the last Dumbledore discarded.",
+             "when": "While Harry is being chosen or voted on, after a government has passed a decree.",
+             "where": "Open your Spellbook, tap this card, then Cast."},
+    "sight": {"name": "Revelio", "icon": "👁️",
+              "desc": "Secretly see the top decree of the deck.",
+              "when": "While Harry is being chosen or voted on.",
+              "where": "Open your Spellbook, tap this card, then Cast."},
+    "silver": {"name": "Sonorus", "icon": "🗣️",
+               "desc": "Make your voice louder: your vote counts twice in this election.",
+               "when": "During a vote, before you choose Lumos or Nox.",
+               "where": "Open your Spellbook, tap this card, then Cast."},
 }
 SPELL_POOL = ["shield"] * 3 + ["echo"] * 2 + ["sight"] * 2 + ["silver"] * 2
 MAX_SPELLS = 3
+ICON_COUNT = 15  # cute characters drawn in public/icons.js
 
 EVENTS = {
-    "calm": {"name": "A Calm Night", "text": "The castle sleeps. Nothing stirs… for now."},
-    "surge": {"name": "Arcane Surge", "text": "Magic floods the halls. Every wizard gains a spell."},
-    "fire": {"name": "The Library Burns", "text": "Flames lick the shelves. Every wizard loses a random spell."},
-    "spirits": {"name": "Restless Spirits", "text": "Unease spreads. The Election Tracker advances by one."},
-    "moon": {"name": "Moonlit Search", "text": "By moonlight, the Headmaster searches one location for a Soul Anchor."},
-    "silence": {"name": "Silence Charm", "text": "A hush falls. No spells may be cast this round."},
+    "calm": {"name": "A Quiet Night at Hogwarts", "text": "The castle sleeps. Nothing happens… for now."},
+    "surge": {"name": "Room of Requirement", "text": "A secret room opens for training. Every wizard gains a spell."},
+    "fire": {"name": "Fiendfyre", "text": "Cursed fire spreads through the castle. Every wizard loses a random spell."},
+    "spirits": {"name": "Dementors Arrive", "text": "Fear fills the castle. The Unrest counter goes up by one."},
+    "moon": {"name": "The Marauder's Map", "text": "The map shows the way. Dumbledore searches one location for a Horcrux."},
+    "silence": {"name": "Silencio", "text": "Everyone falls silent. No spells may be cast this round."},
 }
 EVENT_DECK = ["calm", "calm", "surge", "surge", "fire", "spirits", "spirits", "moon", "moon", "silence"]
 
 ROLES = {
-    "order": {"name": "Order of the Lantern", "team": "light",
-              "desc": "Protect the academy. Pass 5 Ward decrees, or destroy every Soul Anchor and banish the Dark Lord."},
-    "seer": {"name": "The Seer", "team": "light",
-             "desc": "You serve the Order. A vision has shown you one member of the Hollow Circle. Guide the Order without getting caught."},
-    "healer": {"name": "The Healer", "team": "light",
-               "desc": "You serve the Order. Once per game you may secretly save a wizard from banishment."},
-    "turncoat": {"name": "The Turncoat", "team": "light",
-                 "desc": "You begin with the Order, but your heart is weak. When the 3rd Curse is enacted you will turn to the Hollow Circle."},
-    "follower": {"name": "Hollow Circle Follower", "team": "dark",
-                 "desc": "Serve the Dark Lord in secret. Pass 6 Curse decrees, or get the Dark Lord elected Deputy once 3 Curses are in play. Guard the Soul Anchors."},
-    "darklord": {"name": "The Dark Lord", "team": "dark",
-                 "desc": "Hide among the Order. Get elected Deputy once 3 Curses are in play, or let the Curses pile up. While a Soul Anchor survives, no banishment can touch you."},
+    "order": {"name": "Order of the Phoenix", "team": "light",
+              "desc": "Protect Hogwarts. Pass 5 Patronus decrees, or destroy every Horcrux and send Voldemort to Azkaban."},
+    "seer": {"name": "Severus Snape", "team": "light",
+             "desc": "You serve the Order. As a double agent, you know one Death Eater. Guide the Order without getting caught."},
+    "healer": {"name": "Remus Lupin", "team": "light",
+               "desc": "You serve the Order. Once per game you may secretly save a wizard from Azkaban."},
+    "turncoat": {"name": "Peter Pettigrew", "team": "light",
+                 "desc": "You begin with the Order, but your heart is weak. When the 3rd Dark Mark is enacted you will join the Death Eaters."},
+    "follower": {"name": "Death Eater", "team": "dark",
+                 "desc": "Serve Voldemort in secret. Pass 6 Dark Mark decrees, or get Voldemort elected as Harry once 3 Dark Marks are in play. Guard the Horcruxes."},
+    "darklord": {"name": "Lord Voldemort", "team": "dark",
+                 "desc": "Hide among the Order. Get elected as Harry once 3 Dark Marks are in play, or let the Dark Marks pile up. While a Horcrux survives, Azkaban cannot hold you."},
 }
 
 ELEMENTS = ("flame", "tide", "vine")
+ELEMENT_NAMES = {"flame": "Incendio", "tide": "Aguamenti", "vine": "Devil's Snare"}
 BEATS = {"flame": "vine", "vine": "tide", "tide": "flame"}
 
 # Seconds for each timed phase (scaled by Game.speed)
@@ -73,13 +90,23 @@ T_EVENT = 5.5
 T_VOTE = 5.0
 T_ENACT = 4.5
 T_SEARCH = 4.5
+T_HORCRUX = 7.5  # a Horcrux is found and destroyed
+T_UNREST = 3.5  # the crest cracks before chaos enacts a decree
 T_DUEL = 5.0
+T_DUEL_WIN = 8.5  # leaves time for the winner's spell to fill the screen
 T_RESOLVE = 4.5
 T_FATE_MIN, T_FATE_MAX = 3.5, 6.5
 
 
+# (Patronuses, Dark Marks) in the deck. Chosen so that both teams win about half of the games
+# when equally good players meet; tests/simulate.py checks it. Nothing is adjusted during a game.
+DECKS = {5: (6, 11), 6: (7, 10), 7: (6, 10), 8: (9, 12), 9: (8, 12), 10: (8, 9)}
+
+
 def followers_for(n):
-    return {5: 1, 6: 1, 7: 2, 8: 2, 9: 3, 10: 3}[n]
+    """Death Eaters besides Voldemort. Kept low enough that the bad team never has
+    a majority of all players, even after Peter Pettigrew joins them."""
+    return {5: 1, 6: 1, 7: 1, 8: 2, 9: 2, 10: 3}[n]
 
 
 def power_for(n, curses):
@@ -102,13 +129,17 @@ class Player:
         self.id = secrets.token_hex(4)
         self.token = secrets.token_urlsafe(16)
         self.name = name
+        self.icon = 0
         self.connected = 0
+        self.bot = False       # played by the computer (bot_players.py)
+        self.bot_at = None     # when this bot will act
         self.reset()
 
     def reset(self):
         self.role = None
         self.alive = True
         self.spells = []
+        self.cast_round = None  # the last round in which this player cast a spell
         self.notes = []
         self.turned = False
         self.duel_used = False
@@ -223,29 +254,86 @@ class Game:
         name = (name or "").strip()[:16]
         if not name:
             raise GameError("Please enter a name.")
-        if self.phase != "lobby":
-            raise GameError("This game has already started.")
-        if len(self.players) >= 10:
-            raise GameError("The room is full (10 players max).")
-        if any(p.name.lower() == name.lower() for p in self.players):
+        if self.phase not in ("lobby", "gameOver"):
+            raise GameError("This game has already started. You can join when it ends.")
+        if any(p.name.lower() == name.lower() and not p.bot for p in self.players):
             raise GameError("That name is taken in this room.")
+        if len(self.players) >= 10:
+            # People come before bots: a friend takes the place of the last bot.
+            bot = next((p for p in reversed(self.players) if p.bot), None)
+            if not bot:
+                raise GameError("The room is full (10 players max).")
+            self.players.remove(bot)  # its id may stay in "again"; the view skips it
         p = Player(name)
+        p.icon = self.rng.choice(self.free_icons())
         self.players.append(p)
+        for b in self.bots():
+            if b.name.lower() == name.lower():
+                b.name = self.free_bot_name()
         if not self.host_id:
             self.host_id = p.id
         self.add_log(f"{p.name} joined the room.", "system")
+        if self.phase == "gameOver":
+            # Joining after a game means joining the next one, so there is nothing left to ask.
+            self.g["again"].append(p.id)
+            self.try_replay()  # everyone else had left: this opens the lobby again
         self.touch()
         return p
 
+    def bots(self):
+        return [p for p in self.players if p.bot]
+
+    def free_bot_name(self):
+        taken = {p.name.lower() for p in self.players}
+        return next(n for n in BOT_NAMES + [f"Wizard Bot {i}" for i in range(1, 11)] if n.lower() not in taken)
+
+    def set_bots(self, count):
+        """Fill empty places with bots, or take bots away, until there are `count`."""
+        bots = self.bots()
+        count = max(0, min(count, 10 - (len(self.players) - len(bots))))
+        for b in bots[count:]:
+            self.players.remove(b)
+        for _ in range(count - len(bots)):
+            b = Player(self.free_bot_name())
+            b.bot = True
+            b.icon = self.rng.choice(self.free_icons())
+            self.players.append(b)
+
+    def free_icons(self):
+        """Characters nobody in the room has, so every player looks different."""
+        taken = {p.icon for p in self.players}
+        return [i for i in range(ICON_COUNT) if i not in taken]
+
     def remove_player(self, pid):
         p = self.player(pid)
-        if not p or self.phase != "lobby":
+        if not p or self.phase not in ("lobby", "gameOver"):
             return
         self.players.remove(p)
+        people = [q for q in self.players if not q.bot]
+        if not people:
+            self.players = []  # bots don't stay in a room on their own
         if self.host_id == pid:
-            self.host_id = self.players[0].id if self.players else None
+            self.host_id = people[0].id if people else None
         self.add_log(f"{p.name} left the room.", "system")
+        if self.phase == "gameOver":
+            self.try_replay()  # the rest may already have agreed
         self.touch()
+
+    # ----------------------------------------------------------------- replay
+    def try_replay(self):
+        """Start again once everyone still in the room has asked for another game."""
+        if self.players and all(p.bot or p.id in self.g["again"] for p in self.players):
+            self.replay()
+
+    def replay(self):
+        if len(self.players) >= self.min_players:
+            self.start()
+            return
+        # Too few stayed: back to the lobby, where more wizards can join.
+        for p in self.players:
+            p.reset()
+        self.g = None
+        self.set_phase("lobby")
 
     # ------------------------------------------------------------------ start
     def start(self):
@@ -261,11 +349,7 @@ class Game:
         roles = ["darklord"] + ["follower"] * followers_for(nn)
         specials = []
         if n >= 6:
-            specials.append("healer")
-        if n >= 7:
-            specials.append("seer")
-        if n >= 8:
-            specials.append("turncoat")
+            specials += ["healer", "seer", "turncoat"]
         roles += specials
         roles += ["order"] * (n - len(roles))
         roles = roles[:n]
@@ -274,7 +358,8 @@ class Game:
             p.role = r
             p.spells = [rng.choice(SPELL_POOL), rng.choice(SPELL_POOL)]
 
-        deck = ["ward"] * 6 + ["curse"] * 11
+        wards, curses = DECKS[nn]
+        deck = ["ward"] * wards + ["curse"] * curses
         rng.shuffle(deck)
         events = EVENT_DECK[:]
         rng.shuffle(events)
@@ -301,10 +386,11 @@ class Game:
             "reaction": None, "duel": None, "fate": None, "resolution": None,
             "healer_used": False, "dl_revealed": False, "seer_target": seer_target,
             "ready": [], "winner": None, "win_reason": "", "pending_win": None,
-            "act": 1,
+            "act": 1, "final": [], "again": [],
+            "govs": [], "cleared": [],  # public history: who enacted what, and who is surely not Voldemort
         }
         self.log = []
-        self.add_log("The term begins. Roles have been assigned in secret.", "system")
+        self.add_log("The term begins at Hogwarts. Roles have been assigned in secret.", "system")
         self.add_fx("start")
         self.set_phase("reveal")
         self.touch()
@@ -335,13 +421,13 @@ class Game:
         if act != g["act"]:
             g["act"] = act
             self.add_fx("act", act=act)
-            self.add_log(["", "Act I · The Term Begins", "Act II · The Darkening", "Act III · The Final Duel"][act], "act")
+            self.add_log(["", "Act I · Welcome to Hogwarts", "Act II · Dark Times", "Act III · The Battle of Hogwarts"][act], "act")
 
         if act >= 2:
             self.draw_event()
         else:
             self.set_phase("nominate")
-            self.add_log(f"{self.name(g['hm'])} is Headmaster and must nominate a Deputy.")
+            self.add_log(f"{self.name(g['hm'])} is Albus Dumbledore and must choose who will be Harry Potter.")
 
     def draw_event(self):
         g = self.g
@@ -361,7 +447,9 @@ class Game:
                 if p.spells:
                     p.spells.pop(self.rng.randrange(len(p.spells)))
         elif ev == "spirits":
-            g["tracker"] = min(g["tracker"] + 1, 2)
+            if g["tracker"] < 2:
+                g["tracker"] += 1
+                self.add_fx("unrest", level=g["tracker"])
         elif ev == "silence":
             g["silenced"] = True
 
@@ -369,14 +457,14 @@ class Game:
             if ev == "moon" and self.anchors_left() > 0:
                 g["search_return"] = "nominate"
                 self.set_phase("search")
-                self.add_log(f"{self.name(g['hm'])} searches by moonlight.")
+                self.add_log(f"{self.name(g['hm'])} searches with the Marauder's Map.")
             else:
                 self.to_nominate()
         self.wait(T_EVENT, after)
 
     def to_nominate(self):
         self.set_phase("nominate")
-        self.add_log(f"{self.name(self.g['hm'])} is Headmaster and must nominate a Deputy.")
+        self.add_log(f"{self.name(self.g['hm'])} is Albus Dumbledore and must choose who will be Harry Potter.")
 
     def eligible_deputies(self):
         g = self.g
@@ -404,7 +492,7 @@ class Game:
             else:
                 no += w
         passed = yes > no
-        g["vote_result"] = {"votes": dict(g["votes"]), "silver": list(g["silver"].keys()),
+        g["vote_result"] = {"votes": dict(g["votes"]), "doubled": len(g["silver"]),  # how many, never whose
                             "yes": yes, "no": no, "passed": passed}
         self.set_phase("voteResult")
         self.add_fx("votes", passed=passed)
@@ -426,12 +514,14 @@ class Game:
                 self.win("dark", "darklord-deputy")
                 return
             if g["curses"] >= 3:
-                self.add_log(f"{dp.name} is confirmed not to be the Dark Lord.", "good")
+                self.add_log(f"{dp.name} is confirmed not to be Voldemort.", "good")
+                g["cleared"].append(dp.id)
             self.ensure_deck()
             g["hand"] = [g["deck"].pop(0) for _ in range(3)]
             self.set_phase("hmDiscard")
         else:
             g["tracker"] += 1
+            self.add_fx("unrest", level=g["tracker"])
             if g["tracker"] >= 3:
                 self.add_log("Three governments have failed. Chaos! The top decree is enacted.", "bad")
                 self.ensure_deck()
@@ -448,7 +538,7 @@ class Game:
             g["curses"] += 1
         g["last_enacted"] = {"card": card, "chaos": chaos}
         self.add_fx("enact", card=card, chaos=chaos)
-        label = "Ward" if card == "ward" else "Curse"
+        label = "Patronus" if card == "ward" else "Dark Mark"
         self.add_log(f"A {label} decree has been enacted{' by chaos' if chaos else ''}.",
                      "good" if card == "ward" else "bad")
         if chaos:
@@ -459,14 +549,15 @@ class Game:
             if tc and tc.alive and not tc.turned:
                 tc.turned = True
                 dark = [p.name for p in self.players if p.team == "dark" and p is not tc]
-                self.note(tc, "Darkness takes your heart. You now serve the Hollow Circle. "
+                self.note(tc, "Fear takes your heart. You now serve Voldemort. "
                               f"Your new allies: {', '.join(dark)}.", "dark")
                 for p in self.players:
-                    if p.role == "follower":
-                        self.note(p, f"{tc.name} has turned and now serves the Hollow Circle.", "dark")
+                    # Voldemort learns it too in small games, where he knows his Death Eaters.
+                    if p.role == "follower" or (p.role == "darklord" and g["n"] <= 6):
+                        self.note(p, f"{tc.name} is Peter Pettigrew, and has joined the Death Eaters.", "dark")
         self.ensure_deck()
         self.set_phase("enacted")
-        self.wait(T_ENACT, lambda: self.after_enact(card, chaos))
+        self.wait(T_ENACT + (T_UNREST if chaos else 0), lambda: self.after_enact(card, chaos))
 
     def after_enact(self, card, chaos):
         g = self.g
@@ -483,7 +574,7 @@ class Game:
             if self.anchors_left() > 0:
                 g["search_return"] = "round"
                 self.set_phase("search")
-                self.add_log(f"The Ward grants {self.name(g['hm'])} a search for a Soul Anchor.")
+                self.add_log(f"The Patronus lets {self.name(g['hm'])} search for a Horcrux.")
             else:
                 self.begin_round()
             return
@@ -491,16 +582,16 @@ class Game:
         hm = self.name(g["hm"])
         if power == "peek":
             self.set_phase("peek")
-            self.add_log(f"{hm} gazes into the Scrying Orb.", "power")
+            self.add_log(f"{hm} gazes into the Prophecy Orb.", "power")
         elif power == "truth":
             self.set_phase("truth")
-            self.add_log(f"{hm} prepares a Truth Charm.", "power")
+            self.add_log(f"{hm} prepares Veritaserum.", "power")
         elif power == "appoint":
             self.set_phase("appoint")
-            self.add_log(f"{hm} will appoint the next Headmaster.", "power")
+            self.add_log(f"{hm} puts on the Sorting Hat to choose the next Dumbledore.", "power")
         elif power == "banish":
             self.set_phase("banish")
-            self.add_log(f"{hm} must banish a wizard from the academy.", "power")
+            self.add_log(f"{hm} must send a wizard to Azkaban.", "power")
         else:
             self.begin_round()
 
@@ -510,8 +601,9 @@ class Game:
         g["reaction"] = {"kind": kind, "actor": g["hm"], "target": target_id}
         self.set_phase("reaction")
         self.add_fx("target", kind=kind, actor=g["hm"], target=target_id)
-        verb = "a Truth Charm" if kind == "truth" else "a Banishment"
-        self.add_log(f"{self.name(g['hm'])} casts {verb} at {self.name(target_id)}!", "power")
+        hm, target = self.name(g["hm"]), self.name(target_id)
+        self.add_log(f"{hm} gives Veritaserum to {target}!" if kind == "truth"
+                     else f"{hm} orders {target} to Azkaban!", "power")
 
     def reaction_options(self, p):
         g = self.g
@@ -519,7 +611,7 @@ class Game:
         if not r or r["target"] != p.id:
             return []
         opts = ["accept"]
-        if "shield" in p.spells and not g["silenced"]:
+        if "shield" in p.spells and not g["silenced"] and p.cast_round != g["round"]:
             opts.append("shield")
         if r["kind"] == "banish" and g["act"] >= 3 and not p.duel_used:
             opts.append("duel")
@@ -546,8 +638,8 @@ class Game:
         g["investigated"].append(target.id)
         team = target.team
         g["truth_result"] = {"target": target.id, "team": team}
-        self.note(hm, f"Truth Charm: {target.name} serves the "
-                      f"{'Hollow Circle' if team == 'dark' else 'Order of the Lantern'}.",
+        self.note(hm, f"Veritaserum: {target.name} serves the "
+                      f"{'Death Eaters' if team == 'dark' else 'Order of the Phoenix'}.",
                   "dark" if team == "dark" else "light")
         self.add_fx("truth", target=target.id)
         self.set_phase("truthResult")
@@ -580,33 +672,36 @@ class Game:
         if saved:
             g["healer_used"] = True
             self.add_fx("heal", target=v.id)
-            self.resolve(f"A mysterious healer's light surrounds {v.name}. They are saved!", "good")
+            self.resolve(f"Remus Lupin secretly helps {v.name}. They are saved!", "good")
         elif v.role == "darklord" and self.anchors_left() > 0:
             g["dl_revealed"] = True
             self.add_fx("deflect", target=v.id)
-            self.resolve(f"The curse rebounds! A Soul Anchor protects {v.name}. "
-                         f"{v.name} is the Dark Lord! Destroy the remaining anchors!", "bad", T_RESOLVE + 1.5)
+            self.resolve(f"The spell rebounds! A Horcrux protects {v.name}. "
+                         f"{v.name} is Voldemort! Destroy the remaining Horcruxes!", "bad", T_RESOLVE + 1.5)
         elif v.role == "darklord":
             v.alive = False
             self.add_fx("banish", target=v.id, darklord=True)
             g["pending_win"] = ("light", "darklord-banished")
-            self.resolve(f"{v.name} is banished… and with no Soul Anchors left, the Dark Lord is destroyed!", "good")
+            self.resolve(f"{v.name} was Voldemort! With no Horcruxes left, Voldemort is defeated!", "good")
         else:
             v.alive = False
             self.add_fx("banish", target=v.id)
-            self.resolve(f"{v.name} has been banished from the academy.", "bad")
+            self.resolve(f"{v.name} has been sent to Azkaban.", "bad")
 
     def win(self, team, reason):
         g = self.g
         g["winner"] = team
         g["win_reason"] = reason
+        # Kept apart from the player list, so the roles stay visible after someone quits.
+        g["again"] = [p.id for p in self.players if p.bot]  # bots always want another game
+        g["final"] = [{"id": p.id, "name": p.name, "icon": p.icon, "role": p.role, "team": p.team} for p in self.players]
         self.set_phase("gameOver")
         self.add_fx("gameover", winner=team)
         texts = {
-            "wards": "Five Wards protect the academy. The Order of the Lantern wins!",
-            "darklord-banished": "The Dark Lord has been destroyed. The Order of the Lantern wins!",
-            "curses": "Six Curses darken the academy. The Hollow Circle wins!",
-            "darklord-deputy": f"{self.name(g['dp'] or g['nominee'])} was the Dark Lord, and has taken power as Deputy. The Hollow Circle wins!",
+            "wards": "Five Patronuses protect Hogwarts. The Order of the Phoenix wins!",
+            "darklord-banished": "Voldemort has been defeated. The Order of the Phoenix wins!",
+            "curses": "Six Dark Marks hang over Hogwarts. The Death Eaters win!",
+            "darklord-deputy": f"{self.name(g['dp'] or g['nominee'])} was Voldemort, and has taken power as Harry. The Death Eaters win!",
         }
         self.add_log(texts.get(reason, f"{team} wins"), "act")
 
@@ -620,7 +715,7 @@ class Game:
         handler = getattr(self, f"_a_{t}", None)
         if not handler:
             raise GameError("Unknown action.")
-        if t not in ("start", "kick", "leave", "playAgain") and not g:
+        if t not in ("start", "kick", "leave", "playAgain", "icon", "bots") and not g:
             raise GameError("The game hasn't started.")
         handler(p, a)
         self.touch()
@@ -639,13 +734,46 @@ class Game:
         self._need(a.get("target") != p.id)
         self.remove_player(a.get("target"))
 
+    def _a_bots(self, p, a):
+        self._need(self.phase == "lobby", "Bots can only be changed before the game.")
+        self._need(p.id == self.host_id, "Only the host can add bots.")
+        count = a.get("count")
+        self._need(type(count) is int, "Choose how many bots you want.")
+        self.set_bots(count)
+
     def _a_leave(self, p, a):
-        self._need(self.phase == "lobby", "You can't leave during a game.")
+        self._need(self.phase in ("lobby", "gameOver"), "You can't leave during a game.")
         self.remove_player(p.id)
 
+    def _a_icon(self, p, a):
+        """Switch to the next character that is free."""
+        self._need(self.phase == "lobby", "Change your character in the lobby.")
+        free = self.free_icons()
+        p.icon = next((i for i in free if i > p.icon), free[0])
+
     def _a_playAgain(self, p, a):
-        self._need(self.phase == "gameOver" and p.id == self.host_id)
-        self.start()
+        self._need(self.phase == "gameOver")
+        if a.get("now"):  # the host need not wait for someone who walked away
+            self._need(p.id == self.host_id, "Only the host can start without waiting.")
+            self.replay()
+            return
+        if p.id not in self.g["again"]:
+            self.g["again"].append(p.id)
+        self.try_replay()
+
+    def _a_restart(self, p, a):
+        """The host ends the running game and deals a new one to everybody who is online."""
+        self._need(p.id == self.host_id, "Only the host can restart the game.")
+        self._need(self.phase != "gameOver", "This game is already over. Tap Play Again.")
+        gone = [q for q in self.players if not q.bot and q is not p and q.connected <= 0]
+        self.players = [q for q in self.players if q not in gone]
+        self.replay()  # back to the lobby when too few are left
+        if self.phase == "lobby":
+            return
+        self.fx[-1]["again"] = True
+        self.add_log("The host restarted the game. Everyone has a new secret role.", "system")
+        if gone:
+            self.add_log(f"Offline and no longer in the game: {', '.join(q.name for q in gone)}.", "system")
 
     def _a_ready(self, p, a):
         g = self.g
@@ -653,7 +781,7 @@ class Game:
         if p.id not in g["ready"]:
             g["ready"].append(p.id)
         if len(g["ready"]) >= len(self.players):
-            self.add_log("Act I · The Term Begins", "act")
+            self.add_log("Act I · Welcome to Hogwarts", "act")
             self.add_fx("act", act=1)
             self.begin_round()
 
@@ -661,12 +789,12 @@ class Game:
         g = self.g
         self._need(self.phase == "nominate" and p.id == g["hm"])
         target = a.get("target")
-        self._need(target in self.eligible_deputies(), "That wizard can't be Deputy this round.")
+        self._need(target in self.eligible_deputies(), "That wizard can't be Harry this round.")
         g["nominee"] = target
         g["votes"] = {}
         self.set_phase("vote")
         self.add_fx("nominate", hm=p.id, target=target)
-        self.add_log(f"{p.name} nominates {self.name(target)} as Deputy. Everyone vote!")
+        self.add_log(f"{p.name} chooses {self.name(target)} as Harry. Everyone vote!")
 
     def _a_vote(self, p, a):
         g = self.g
@@ -680,33 +808,40 @@ class Game:
         g = self.g
         sp = a.get("spell")
         self._need(sp in p.spells, "You don't have that spell.")
-        self._need(p.alive, "Banished wizards can't cast spells.")
-        self._need(not g["silenced"], "A Silence Charm prevents spells this round.")
+        self._need(p.alive, "Wizards in Azkaban can't cast spells.")
+        self._need(not g["silenced"], "Silencio prevents spells this round.")
+        self._need(p.cast_round != g["round"], "You can cast only one spell per round.")
         if sp == "echo":
-            self._need(self.phase in ("nominate", "vote"), "Cast this during nomination or voting.")
+            self._need(self.phase in ("nominate", "vote"), "Cast this while Harry is being chosen or voted on.")
             lg = g["last_gov"]
             self._need(lg is not None, "No government has enacted a decree yet.")
-            card = "Ward" if lg["hm_discard"] == "ward" else "Curse"
-            self.note(p, f"Echo Charm: when {self.name(lg['hm'])} was Headmaster, they discarded a {card}.",
-                      "light" if card == "Ward" else "dark")
+            card = "Patronus" if lg["hm_discard"] == "ward" else "Dark Mark"
+            self.note(p, f"Legilimens: when {self.name(lg['hm'])} was Dumbledore, they discarded a {card}.",
+                      "light" if card == "Patronus" else "dark")
         elif sp == "sight":
-            self._need(self.phase in ("nominate", "vote"), "Cast this during nomination or voting.")
+            self._need(self.phase in ("nominate", "vote"), "Cast this while Harry is being chosen or voted on.")
             self.ensure_deck()
             card = g["deck"][0]
-            self.note(p, f"Second Sight: the top decree of the deck is a {'Ward' if card == 'ward' else 'Curse'}.",
+            self.note(p, f"Revelio: the top decree of the deck is a {'Patronus' if card == 'ward' else 'Dark Mark'}.",
                       "light" if card == "ward" else "dark")
         elif sp == "silver":
             self._need(self.phase == "vote" and p.id not in g["votes"], "Cast this before you vote.")
             self._need(not g["silver"].get(p.id), "Already active.")
             g["silver"][p.id] = True
+            self.note(p, "Sonorus: your vote counts twice in this election.", "light")
         else:
             raise GameError("That spell is cast automatically when you're targeted.")
         p.spells.remove(sp)
-        self.add_fx("spell", who=p.id, spell=sp if sp == "silver" else None)
+        p.cast_round = g["round"]
+        # Everyone learns which spell was cast and what it does, but no names at all.
+        # Names and answers stay in the caster's whispers.
+        self.add_fx("spell", spell=sp)
         if sp == "silver":
-            self.add_log(f"{p.name} casts Silver Tongue — their vote counts twice!", "power")
+            self.add_log("Someone casts Sonorus: one vote counts twice in this election.", "power")
+        elif sp == "echo":
+            self.add_log("Someone casts Legilimens and secretly learns which decree the last Dumbledore discarded.", "power")
         else:
-            self.add_log(f"{p.name} quietly casts a spell…", "power")
+            self.add_log("Someone casts Revelio and secretly sees the top decree of the deck.", "power")
 
     def _a_discard(self, p, a):
         g = self.g
@@ -729,6 +864,7 @@ class Game:
         g["discard"] += g["hand"]
         g["hand"] = []
         g["last_gov"] = dict(g["gov_draft"], enacted=card)
+        g["govs"].append({"hm": g["hm"], "dp": g["dp"], "card": card})
         self.enact(card)
 
     def _a_search(self, p, a):
@@ -745,10 +881,10 @@ class Game:
         self.add_fx("search", location=loc, found=found)
         if found:
             left = self.anchors_left()
-            self.add_log(f"{p.name} searched the {locname} and destroyed a Soul Anchor! ({left} remain)", "good")
+            self.add_log(f"{p.name} searched the {locname} and destroyed a Horcrux! ({left} remain)", "good")
             if left == 0:
                 self.add_fx("mortal")
-                self.add_log("Every Soul Anchor is destroyed. The Dark Lord is now mortal!", "act")
+                self.add_log("Every Horcrux is destroyed. Voldemort is now mortal!", "act")
         else:
             self.add_log(f"{p.name} searched the {locname}… nothing there.", "info")
         self.set_phase("searchResult")
@@ -758,13 +894,13 @@ class Game:
                 self.to_nominate()
             else:
                 self.begin_round()
-        self.wait(T_SEARCH, after)
+        self.wait(T_HORCRUX if found else T_SEARCH, after)
 
     def _a_peekDone(self, p, a):
         g = self.g
         self._need(self.phase == "peek" and p.id == g["hm"])
-        cards = ", ".join("Ward" if c == "ward" else "Curse" for c in g["deck"][:3])
-        self.note(p, f"Scrying Orb: the next three decrees are {cards}.", "info")
+        cards = ", ".join("Patronus" if c == "ward" else "Dark Mark" for c in g["deck"][:3])
+        self.note(p, f"Prophecy Orb: the next three decrees are {cards}.", "info")
         self.begin_round()
 
     def _a_target(self, p, a):
@@ -778,7 +914,7 @@ class Game:
         elif self.phase == "appoint":
             g["appointed"] = t.id
             self.add_fx("appoint", target=t.id)
-            self.add_log(f"{p.name} appoints {t.name} as the next Headmaster.", "power")
+            self.add_log(f"{p.name} appoints {t.name} as the next Dumbledore.", "power")
             self.begin_round()
         else:
             self.start_reaction("banish", t.id)
@@ -791,9 +927,13 @@ class Game:
         r = g["reaction"]
         if choice == "shield":
             p.spells.remove("shield")
-            self.add_fx("shield", target=p.id)
-            what = "Truth Charm" if r["kind"] == "truth" else "Banishment"
-            self.resolve(f"{p.name} raises an Aegis Shield! The {what} shatters harmlessly.", "power")
+            p.cast_round = g["round"]
+            self.add_fx("shield", kind=r["kind"])
+            actor = self.name(r["actor"])
+            self.note(p, f"Protego: you blocked the Veritaserum from {actor}." if r["kind"] == "truth"
+                      else f"Protego: you blocked the order from {actor}. You do not go to Azkaban.", "light")
+            self.resolve("Protego! The Veritaserum is blocked." if r["kind"] == "truth"
+                         else "Protego! Nobody goes to Azkaban.", "power")
         elif choice == "duel":
             p.duel_used = True
             g["duel"] = {"a": r["actor"], "b": p.id, "picks": {}, "round": 1, "last": None}
@@ -830,10 +970,10 @@ class Game:
             self.add_fx("duelResult", a=pa, b=pb, winner=winner)
             if winner:
                 loser = d["b"] if winner == d["a"] else d["a"]
-                self.add_log(f"{self.name(winner)}'s {pa if winner == d['a'] else pb} overpowers "
-                             f"{self.name(loser)}'s {pb if winner == d['a'] else pa}!", "power")
+                self.add_log(f"{self.name(winner)}'s {ELEMENT_NAMES[pa if winner == d['a'] else pb]} overpowers "
+                             f"{self.name(loser)}'s {ELEMENT_NAMES[pb if winner == d['a'] else pa]}!", "power")
             else:
-                self.add_log(f"Both duelists cast {pa}! The spells cancel out — again!", "power")
+                self.add_log(f"Both duelists cast {ELEMENT_NAMES[pa]}! The spells cancel out — again!", "power")
 
             def after():
                 if winner is None:
@@ -844,7 +984,7 @@ class Game:
                 else:
                     loser = d["b"] if winner == d["a"] else d["a"]
                     self.banish_victim(loser)
-            self.wait(T_DUEL, after)
+            self.wait(T_DUEL_WIN if winner else T_DUEL, after)
 
     def _a_heal(self, p, a):
         g = self.g
@@ -884,8 +1024,7 @@ class Game:
         v = {
             "code": self.code, "phase": self.phase, "hostId": self.host_id,
             "minPlayers": self.min_players, "version": self.version,
-            "players": [{"id": p.id, "name": p.name, "alive": p.alive, "connected": p.connected > 0,
-                         "spells": len(p.spells)} for p in self.players],
+            "players": [{"id": p.id, "name": p.name, "icon": p.icon, "alive": p.alive, "connected": p.bot or p.connected > 0, "bot": p.bot} for p in self.players],
             "log": self.log[-40:], "fx": self.fx,
             "locations": LOCATIONS, "spellInfo": SPELLS, "eventInfo": EVENTS, "roleInfo": ROLES,
         }
@@ -896,6 +1035,7 @@ class Game:
                 "wards": g["wards"], "curses": g["curses"], "tracker": g["tracker"],
                 "deck": len(g["deck"]), "discard": len(g["discard"]),
                 "hm": g["hm"], "dp": g["dp"], "nominee": g["nominee"],
+                "govs": g["govs"], "cleared": g["cleared"],
                 "lastHm": g["last_hm"], "lastDp": g["last_dp"],
                 "powers": {str(i): power_for(g["n"], i) for i in range(1, 6)},
                 "anchorsLeft": self.anchors_left(), "anchorsTotal": ANCHOR_COUNT,
@@ -911,15 +1051,17 @@ class Game:
                 "hasLastGov": g["last_gov"] is not None,
                 "fateVictim": g["fate"]["victim"] if g["fate"] and phase == "fate" else None,
             }
-            if g["dl_revealed"]:
+            if g["dl_revealed"] and self.role_holder("darklord"):
                 gv["dlRevealed"] = self.role_holder("darklord").id
             d = g["duel"]
             if d and phase in ("duel", "duelResult"):
                 gv["duel"] = {"a": d["a"], "b": d["b"], "round": d["round"],
                               "picked": list(d["picks"].keys()), "last": d["last"]}
             if phase == "gameOver":
-                gv["roles"] = {p.id: {"role": p.role, "team": p.team} for p in self.players}
+                gv["roles"] = {p.id: {"role": p.role, "team": p.team} for p in self.players if p.role}
                 gv["anchors"] = g["anchors"]
+                gv["final"] = g["final"]
+                gv["again"] = [p.id for p in self.players if p.id in g["again"]]
             v["game"] = gv
 
         if me:
@@ -929,6 +1071,7 @@ class Game:
                     "role": me.role, "team": me.team, "turned": me.turned, "alive": me.alive,
                     "spells": me.spells, "notes": me.notes[-15:],
                     "known": self.known_to(me), "duelUsed": me.duel_used,
+                    "hasCast": me.cast_round == g["round"],  # one spell per round
                 })
                 if me.team == "dark":
                     mv["anchorLocs"] = [k for k, s in g["anchors"].items() if s == "hidden"]

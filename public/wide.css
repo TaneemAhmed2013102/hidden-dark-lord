@@ -1,0 +1,24 @@
+/* Player's view in a web browser on a computer: one page in two columns with every section open, no tabs and no bottom bar.
+   Phones and tablets load mobile.css instead; index.html decides which of the two is used. */
+#dock, .tabs, .map-tip { display: none; }
+
+/* home */
+.home-form > .hint, .home-form > .divider { text-shadow: 0 1px 6px #000, 0 0 16px #000; color: #e2d9ee; }
+.home-form > .hint { background: rgba(10, 10, 26, .66); border-radius: 10px; padding: 6px 12px; }
+
+/* lobby */
+#lobby { display: flex; flex-direction: column; } #lobby > .hint { order: 1; } #lobby > :is([data-do="start"], .waiting) { order: 2; } #lobby > .lobby-more { order: 3; }
+.lobby-more { display: grid; gap: 14px; margin-top: 14px; } .lobby-more [data-do="leave"] { justify-self: center; }
+#lobby-map { cursor: zoom-in; } #lobby-map.big { position: fixed; inset: 0; z-index: 58; display: grid; place-items: center; background: rgba(5, 3, 12, .92); cursor: zoom-out; } #lobby-map.big .qm-map { width: min(80vw, 72vh, 560px); }
+
+/* game: what to do, the tracks and the wizards on the left; Horcruxes, whispers and the news on the right */
+/* the corner buttons keep their own strip on both sides */
+.game { width: calc(100vw - 260px); max-width: 1120px; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 0 16px; align-items: start; } .topbar { grid-column: 1 / -1; }
+.game[data-phase="reveal"] { max-width: 720px; grid-template-columns: minmax(0, 1fr); }  /* only the role card matters now */
+#news .log { max-height: 300px; }
+.tabpane, .tabpane.hidden { display: block !important; margin-bottom: 12px; } .action:empty { display: none; }
+.game[data-phase="reveal"] :is(#tracks, #locs, #whispers), .game[data-phase="search"]:has(.action .locations) #locs { display: none !important; }
+.pane-tip { margin: 0 0 8px; color: #8dffb5; }
+.my-side { text-align: center; font-size: 1.3rem; } .joining { text-align: center; color: #e2d9ee; } .joining b { color: var(--gold); }
+.game .slot { font-size: 2.6rem; }  /* the sign fills the bigger cards */
+.game[data-phase="gameOver"] #players { display: none !important; }  /* the result already lists everyone with their role */

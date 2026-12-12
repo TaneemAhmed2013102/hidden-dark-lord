@@ -1,0 +1,81 @@
+/* The Marauder's Map invitation with the room's QR code. Loaded after hogwarts.css. */
+.qm { text-align: center; margin: 0 auto 18px; }
+.qm p { margin: 0 auto; width: fit-content; max-width: 100%; text-shadow: 0 1px 5px #000, 0 0 14px #000; }
+.qm-oath { font-style: italic; color: #f3dca6; font-size: 1.08rem; padding-bottom: 8px; animation: qmWrite 1.3s .2s steps(40) both; }
+.qm-scan { color: #efe6f6; font-size: 1rem; padding-top: 10px; animation: fadein .8s 2.9s both; }
+@keyframes qmWrite { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% 0 -20% 0); } }
+.qm-map { position: relative; width: min(72vw, 270px); aspect-ratio: 1; margin: 0 auto; padding: 23px; perspective: 900px; border-radius: 5px 9px 4px 10px; color: #6b2a14;
+  background: radial-gradient(circle at 8% 10%, rgba(120, 76, 24, .4), transparent 26%), radial-gradient(circle at 94% 92%, rgba(120, 76, 24, .45), transparent 30%), linear-gradient(165deg, #f3e2b6, #dfc489 60%, #cda968);
+  animation: qmOpen 1.1s cubic-bezier(.3, 1.1, .4, 1) both, qmGlow 4s 3s ease-in-out infinite; }
+.qm-map canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+@keyframes qmOpen { from { clip-path: inset(-30% 44% -30% 44%); transform: rotate(-5deg) scale(.7); } to { clip-path: inset(-30% -30% -30% -30%); } }
+@keyframes qmGlow { 0%, 100% { box-shadow: 0 12px 34px rgba(0, 0, 0, .6), 0 0 24px rgba(255, 196, 94, .35); } 50% { box-shadow: 0 12px 34px rgba(0, 0, 0, .6), 0 0 52px 8px rgba(255, 196, 94, .7); } }
+.qm-flap { position: absolute; top: 0; bottom: 0; width: 50%; background: linear-gradient(90deg, #d9bd82, #f0dcae); box-shadow: inset 0 0 22px rgba(116, 70, 20, .55); animation: qmFlapL 1.1s .25s ease-in-out both; pointer-events: none; }
+.qm-flap.l { left: 0; transform-origin: 0 50%; } .qm-flap.r { right: 0; transform-origin: 100% 50%; animation-name: qmFlapR; }
+@keyframes qmFlapL { 85% { opacity: 1; } to { transform: rotateY(-105deg); opacity: 0; } }
+@keyframes qmFlapR { 85% { opacity: 1; } to { transform: rotateY(105deg); opacity: 0; } }
+.qm-steps { position: absolute; inset: 0; }
+.qm-steps i { position: absolute; width: 8px; height: 12px; margin: -6px -4px; transform: rotate(var(--a)); opacity: 0; animation: qmStep 8s calc(2.4s + var(--n) * .25s) infinite; }
+.qm-steps svg { display: block; width: 100%; height: 100%; }
+@keyframes qmStep { 0% { opacity: 0; } 2%, 14% { opacity: .85; } 34%, 100% { opacity: 0; } }
+.qm-map::after { content: ''; position: absolute; inset: -6px; border-radius: 12px; border: 3px solid #ffe39a; opacity: 0; pointer-events: none; }
+.qm-map.hello::after { animation: qmHello 1.1s ease-out; }
+@keyframes qmHello { 0% { opacity: 1; box-shadow: 0 0 40px 12px #ffd87a; } 100% { opacity: 0; transform: scale(1.18); } }
+
+/* Shared board: map and code side by side, large enough to scan across a room */
+.board-lobby .qm { margin: 0; } .board-lobby .qm p { font-size: 1.25rem; }
+.board-lobby .qm-map { width: clamp(230px, 38vh, 400px); padding: 8.5%; padding: clamp(20px, 3.2vh, 34px); }
+.invite-row { display: flex; align-items: center; justify-content: center; gap: clamp(30px, 6vw, 100px); flex-wrap: wrap; }
+.invite-row .join-steps { max-width: 420px; line-height: 1.5; }
+.invite-row > div:last-child { display: grid; justify-items: center; gap: 12px; }
+.invite-row .room-code { margin: 0; }
+.board-lobby #lobby-top, .board-lobby #lobby-rest { display: grid; justify-items: center; gap: 14px; }
+.board-lobby .logo.crest { font-size: 84px; }
+@media (prefers-reduced-motion: reduce) { .qm-steps i { animation: none; opacity: .6; } .qm-map { animation: none; } .qm-flap { display: none; } }
+
+/* Lobby text stays readable */
+#lobby > .hint { background: rgba(10, 10, 26, .82); border-radius: 10px; padding: 8px 12px; color: #e2d9ee; overflow-wrap: anywhere; }
+#lobby [data-do="start"]:disabled { filter: none; background: rgba(16, 14, 34, .9); color: #f3dca6; border-color: rgba(222, 180, 98, .5); box-shadow: inset 0 0 22px rgba(222, 180, 98, .16); font-size: 1.05rem; animation: qmWait 3s ease-in-out infinite; }
+@keyframes qmWait { 50% { box-shadow: inset 0 0 30px rgba(222, 180, 98, .4); } }
+.qm-map canvas { outline: 1px solid rgba(107, 42, 20, .4); }
+@media (max-width: 700px) { body:has(#lobby-map) .moon { opacity: .18; } }
+
+/* ------------------------------------------------- burned parchment
+   ::before is the paper (the #burn filter in world.js tears its edge), ::after is the glowing rim. */
+.burnt { position: relative; isolation: isolate; color: #2e1a0c; }
+.burnt, .parch.burnt, .panel.burnt, #lobby > .hint.burnt, .board-lobby .join-steps.burnt, .qm-map.burnt { background: none; border: 0; box-shadow: none; text-shadow: none; }
+.burnt::before, .burnt::after { content: ''; position: absolute; inset: -7px; pointer-events: none; filter: url(#burn); border-radius: 12px; }
+.burnt::before { z-index: -1; background:
+    radial-gradient(circle at 16% 78%, rgba(60, 26, 6, .5), transparent 12%), radial-gradient(circle at 83% 20%, rgba(60, 26, 6, .42), transparent 10%),
+    radial-gradient(circle at 60% 104%, rgba(40, 16, 4, .8), transparent 20%), linear-gradient(168deg, #f0ddaf, #dfc386 55%, #cba263);
+  box-shadow: inset 0 0 5px 5px #0d0603, inset 0 0 13px 8px #32150680, inset 0 0 34px 12px rgba(112, 56, 14, .75), 0 8px 26px rgba(0, 0, 0, .55); }
+.burnt::after { border: 2.5px solid #ff7a1e; box-shadow: 0 0 10px 1px rgba(255, 106, 20, .8), inset 0 0 7px rgba(255, 150, 50, .75); animation: smoulder 3.6s ease-in-out infinite; }
+@keyframes smoulder { 0%, 100% { opacity: .28; } 35% { opacity: .85; } 55% { opacity: .45; } 75% { opacity: .75; } }
+
+.home .parch.burnt { padding: 22px 22px 24px; margin-bottom: 18px; }
+.home.magic #create.burnt { overflow: visible; border: 0; box-shadow: none; background: none; color: #4a160c; padding: 1em; }
+.home.magic #create.burnt::after { display: block; transform: none; background: none; animation: smoulder 3.6s .8s ease-in-out infinite; }
+.room-code.burnt { width: fit-content; margin: 8px auto 24px; padding: 10px 26px 8px; }
+.room-code.burnt small { color: #6b2a14; } .room-code.burnt b { color: #5c120c; text-shadow: 0 1px 0 rgba(255, 240, 200, .6); margin-right: -.25em; }
+.panel.burnt { padding: 20px 22px 22px; margin-bottom: 22px; }
+.panel.burnt h3 { color: #6b1d10; text-shadow: none; }
+.panel.burnt .lobby-list li { background: rgba(255, 248, 222, .42); border-color: rgba(96, 52, 16, .4); color: #2e1a0c; }
+.panel.burnt .lobby-list em { color: #6d4a26; } .panel.burnt .lobby-list li .x { color: #7c1a10; }
+.panel.burnt .lobby-list li .tag { background: #6b1d10; color: #ffe9b8; }
+#lobby > .hint.burnt, .board-lobby .join-steps.burnt { color: #2e1a0c; padding: 16px 20px; margin: 0 0 22px; }
+.burnt code { color: #7c1a10; font-weight: 700; background: none; }
+.board-lobby .join-steps.burnt { margin: 6px 0; padding: 14px 26px; } .board-lobby .room-code.burnt { margin: 6px 0; padding: 4px 34px; }
+/* the map keeps its own ::after for the welcome flash */
+.qm-map.burnt { animation: qmOpen 1.1s cubic-bezier(.3, 1.1, .4, 1) both; }
+.qm-map.burnt::after { filter: none; animation: none; border: 3px solid #ffe39a; box-shadow: none; opacity: 0; }
+.qm-map.burnt.hello::after { animation: qmHello 1.1s ease-out; }
+.qm-map.burnt::before { box-shadow: inset 0 0 5px 5px #0d0603, inset 0 0 24px 9px rgba(112, 56, 14, .75), 0 0 16px rgba(255, 106, 20, .55), 0 12px 34px rgba(0, 0, 0, .6); }
+
+/* Avada Kedavra */
+.avada .cine-title { text-shadow: 0 0 10px #02150a, 0 0 26px #39e67f, 0 0 70px #1fc766; animation: avada 1s cubic-bezier(.2, 1.3, .4, 1) var(--d) both; white-space: nowrap; font-size: clamp(1.9rem, 9vw, 4.6rem); }
+@keyframes avada { 0% { opacity: 0; transform: scale(2.6); filter: blur(10px) brightness(3); } 45% { opacity: 1; transform: scale(.96); filter: none; } 60% { transform: translateX(-5px); } 75% { transform: translateX(5px); } 100% { transform: none; } }
+.panel.burnt .lobby-list li .x { margin-left: auto; }
+
+/* Home: watch without joining */
+.watch.burnt { display: block; margin: 20px 0 22px; padding: 12px 16px; text-align: center; text-decoration: none; font-family: var(--title); font-weight: 700; color: #4a160c; }
+.watch small { display: block; font-family: var(--body); font-weight: 500; font-size: .95rem; color: #4d3117; }

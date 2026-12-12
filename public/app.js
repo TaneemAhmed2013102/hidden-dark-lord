@@ -2,8 +2,8 @@
 
 const S = {
   state: null, code: null, token: null, es: null,
-  seenFx: 0, first: true, sel: null, selKey: '', armed: null,
-  flipped: false, roleOpen: false, seenNotes: new Set(), mode: null, offline: false,
+  seenFx: 0, first: true, sel: null, selKey: '',
+  flipped: false, roleOpen: false, seenNotes: new Set(), readNotes: new Set(), tab: 'players', mode: null, offline: false,
 };
 const $screen = document.getElementById('screen');
 const store = {
@@ -12,8 +12,9 @@ const store = {
   clear() { localStorage.removeItem('hdl-session'); },
 };
 
-FX.init(document.getElementById('fx'), { ambient: 26 });
-Cinema.init(document.getElementById('cinema'));
+FX.init(document.getElementById('fx'), { ambient: 14 });
+Cinema.init(document.getElementById('cinema'), { hold: true });
+World.init({ mark: SIGIL.curse });
 
 /* ------------------------------------------------------------ network */
 async function api(path, body) {
@@ -40,7 +41,11 @@ function connect() {
     if (es.readyState === EventSource.CLOSED) {
       // The server refused the stream: check whether our room still exists.
       const r = await fetch(`/api/check?code=${encodeURIComponent(S.code)}&token=${encodeURIComponent(S.token)}`).catch(() => null);
-      if (r && r.status === 404) { leaveToHome('That room no longer exists.'); return; }
+      if (r && r.status === 404) {
+        const { room } = await r.json().catch(() => ({}));
+        leaveToHome(room ? `You are no longer in room ${S.code}. If the game restarted while you were offline, you can join again when it ends.` : 'That room no longer exists.');
+        return;
+      }
       setTimeout(() => S.es === es && connect(), 2000);
     }
   };
@@ -48,32 +53,47 @@ function connect() {
 
 function leaveToHome(msg) {
   if (S.es) S.es.close();
+  bookButton(null);
   S.es = null; S.state = null; S.code = S.token = null; S.first = true;
   store.clear();
   renderHome(msg);
 }
 
 /* ------------------------------------------------------------- state */
+/* Cards were dealt again, perhaps in the middle of a game: put away everything that belongs to the old one. */
+function newGame() { closeSpell(); S.flipped = false; S.sel = null; S.tab = 'players'; }
+
 function onState(s) {
   const prev = S.state;
   S.state = s;
   if (S.first) {
     S.first = false;
     S.seenFx = s.fx.length ? s.fx[s.fx.length - 1].id : 0;
-    (s.me?.notes || []).forEach(n => S.seenNotes.add(n.id));
+    (s.me?.notes || []).forEach(n => { S.seenNotes.add(n.id); S.readNotes.add(n.id); });
     if (s.game) document.body.dataset.act = s.game.act;
   } else {
+    if (s.fx.some(f => f.type === 'start' && f.id > S.seenFx)) newGame();
+    if (s.phase === 'lobby' && prev && prev.phase !== 'lobby') { newGame(); Cinema.clear(); }
     S.seenFx = playEffects(s, S.seenFx, { toast, playerEl: id => document.querySelector(`[data-pid="${id}"]`) });
     const fresh = (s.me?.notes || []).filter(n => !S.seenNotes.has(n.id));
-    if (fresh.length) { toast('🤫 A secret whisper arrived for you'); navigator.vibrate?.(60); }
+    const spellOf = n => Object.values(s.spellInfo).find(i => n.text.startsWith(i.name + ': '));
+    const answers = fresh.filter(spellOf);
+    answers.forEach(n => sceneAnswer(spellOf(n), n.text.replace(/^\w+: /, '').replace(/^./, c => c.toUpperCase())));
+    if (fresh.length > answers.length) { toast('🤫 A secret whisper arrived for you'); navigator.vibrate?.(60); }
+    announceSpells(prev, s);
   }
   // reset selections when the decision changes
   const key = s.phase + ':' + (s.game ? s.game.round + ':' + (s.game.duel?.round || '') : '');
-  if (key !== S.selKey) { S.selKey = key; S.sel = null; S.armed = null; }
+  if (key !== S.selKey) { S.selKey = key; S.sel = null; }
   if (prev && prev.phase === 'lobby' && s.phase === 'reveal') { S.flipped = false; requestWakeLock(); }
   if (s.phase === 'reveal' && prev?.phase === 'gameOver') S.flipped = false;
+  if (prev && prev.phase !== 'reveal' && s.phase === 'reveal') { S.tab = 'players'; Sound.theme(); }
+  if (prev?.phase === 'gameOver' && s.phase === 'gameOver') newWizards(s).filter(p => !prev.players.some(q => q.id === p.id) && p.id !== s.me.id).forEach(p => toast(`${p.name} joins the next game`));
   // a turn needs this player's attention: buzz
-  if (prev && needsMe(s) && !needsMe(prev)) navigator.vibrate?.([80, 60, 80]);
+  if (prev && needsMe(s) && !needsMe(prev)) {
+    navigator.vibrate?.([80, 60, 80]);
+    if (s.phase !== 'fate') Sound.ui('turn');  // a chime there would give Lupin away
+  }
   render();
   (s.me?.notes || []).forEach(n => S.seenNotes.add(n.id));
 }
@@ -108,49 +128,57 @@ function toast(text) {
 }
 
 /* -------------------------------------------------------------- home */
-function hue(name) { let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
-function avatar(name) { return `<span class="avatar" style="--h:${hue(name)}">${esc(name[0]?.toUpperCase() || '?')}</span>`; }
 
 function renderHome(msg = '') {
   S.mode = 'home';
   const params = new URLSearchParams(location.search);
   const name = localStorage.getItem('hdl-name') || '';
   $screen.innerHTML = `
-    <div class="home">
-      <div class="logo">${SIGIL.logo}</div>
-      <h1>The Hidden Dark Lord</h1>
-      <div class="tagline">A game of secret allegiances at the academy of the Lantern</div>
-      <div class="panel">
-        <input id="name" placeholder="Your name" maxlength="16" value="${esc(name)}" autocomplete="nickname">
-      </div>
-      <div class="panel">
+    ${Home.aurora}
+    <div class="home magic">
+      <div class="home-head">${Home.crest()}
+      <div class="spellname" aria-live="polite"></div>
+      ${Home.title()}
+      <div class="tagline">Find Voldemort before he takes over Hogwarts</div></div>
+      <div class="home-form">
+      <div class="parch burnt">
+        <label for="name">Witch or wizard</label>
+        <div class="field"><input id="name" placeholder="Your name" maxlength="16" value="${esc(name)}" autocomplete="nickname"><span class="quill" aria-hidden="true">${Home.QUILL}</span></div>
+        <label for="code">Room code</label>
         <input id="code" class="code" placeholder="CODE" maxlength="4" value="${esc((params.get('room') || '').toUpperCase())}" autocapitalize="characters" autocomplete="off">
         <button class="btn block" id="join">Join Room</button>
       </div>
       <div class="divider">or</div>
-      <button class="btn ghost block" id="create">✦ Create a New Room</button>
+      <div class="home-more"><button class="btn ghost block burnt" id="create">✦ Create a New Room</button>
+      <a class="watch burnt" id="watch" href="/board">🔭 Watch the Game Board<small>No name needed. Everyone can look.</small></a></div>
       <div class="error" id="err">${esc(msg)}</div>
-      <p class="hint">5–10 players · every player uses their own phone · about 1–2 hours</p>
+      <p class="hint">5–10 players · one phone each · 1–2 hours<br>Tap the crest to cast a spell<small class="copy">© 2026 Taneem Ahmed. All rights reserved.</small></p></div>
     </div>`;
   const $name = $screen.querySelector('#name'), $code = $screen.querySelector('#code'), $err = $screen.querySelector('#err');
   const go = async (path, body) => {
     const nm = $name.value.trim();
-    if (!nm) { $err.textContent = 'Enter your name first.'; $name.focus(); return; }
+    if (!nm) { Sound.ui('error'); $err.textContent = 'Enter your name first.'; $name.focus(); return; }
     localStorage.setItem('hdl-name', nm);
     try {
       const r = await api(path, { name: nm, ...body });
       S.code = r.code; S.token = r.token; S.first = true;
       store.set({ code: r.code, token: r.token });
       history.replaceState(null, '', '/');
+      Home.floo();
       connect();
-    } catch (e) { $err.textContent = e.message; }
+    } catch (e) { Sound.ui('error'); $err.textContent = e.message; }
   };
   $screen.querySelector('#create').onclick = () => go('/api/create', {});
+  $screen.querySelector('#watch').onclick = e => {
+    const code = $code.value.trim().toUpperCase();
+    if (code.length === 4) e.currentTarget.href = `/board?room=${encodeURIComponent(code)}`;
+  };
   $screen.querySelector('#join').onclick = () => {
     if ($code.value.trim().length !== 4) { $err.textContent = 'Enter the 4-letter room code.'; $code.focus(); return; }
     go('/api/join', { code: $code.value.trim() });
   };
   $code.addEventListener('keydown', e => e.key === 'Enter' && $screen.querySelector('#join').click());
+  Home.mount($screen.querySelector('.home'));
 }
 
 /* ------------------------------------------------------------- lobby */
@@ -158,43 +186,56 @@ let lanUrl = null;
 fetch('/api/info').then(r => r.json()).then(j => { lanUrl = j.lan; if (S.state?.phase === 'lobby') render(); }).catch(() => {});
 
 function renderLobby(s) {
-  if (S.mode !== 'lobby') { S.mode = 'lobby'; $screen.innerHTML = `<div class="lobby" id="lobby"></div>`; }
+  if (S.mode !== 'lobby') { S.mode = 'lobby'; S.gathered = 0; $screen.innerHTML = `<div class="lobby"><div class="lobby-invite"><div id="lobby-top"></div><div id="lobby-map" role="button" tabindex="0" aria-label="Make the QR code bigger or smaller"></div></div><div id="lobby"></div></div>`;
+    const big = document.getElementById('lobby-map'); big.onclick = () => big.classList.toggle('big'); big.onkeydown = e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), big.click()); }
+  document.body.dataset.act = 1;
   const me = s.me, isHost = me.isHost;
   const base = lanUrl || location.origin;
   const n = s.players.length;
+  patch(document.getElementById('lobby-top'), `<div class="room-code burnt"><small>ROOM CODE</small><b>${esc(s.code)}</b></div><p class="map-tip">Friends can scan the map or type this code.<br>Tap the map to make it bigger.</p>`);
+  const map = document.getElementById('lobby-map');  // kept apart so a new player does not redraw it
+  Invite.mount(map, `${base}/?room=${s.code}`);
+  if (S.gathered && n > S.gathered) Invite.greet(map);
+  S.gathered = n;
+  if (BotDial.busy) return;  // redrawn when the host lets go of the dial
+  const bots = s.players.filter(p => p.bot).length;
+  BotDial.keepFocus(() => {
   patch(document.getElementById('lobby'), `
-    <div class="room-code"><small>ROOM CODE</small><b>${esc(s.code)}</b></div>
-    <div class="panel">
+    <div class="panel burnt">
       <h3>Wizards gathered · ${n}/10</h3>
       <ul class="lobby-list">${s.players.map(p => `
-        <li>${avatar(p.name)}<span>${esc(p.name)}${p.id === me.id ? ' <em>(you)</em>' : ''}</span>
-          ${p.id === s.hostId ? '<span class="tag">Host</span>' : ''}
+        <li>${p.id === me.id && p.icon != null ? `<button class="charm-pick" data-do="icon" aria-label="Change your character: ${charmOf(p).name}">${avatar(p)}<i>↻</i></button>` : avatar(p)}<span>${esc(p.name)}${p.id === me.id ? ' <em>(you)</em>' : ''}</span>
+          ${p.id === s.hostId ? '<span class="tag">Host</span>' : p.bot ? '<span class="tag">Bot</span>' : ''}
           ${isHost && p.id !== me.id ? `<button class="x" data-do="kick" data-id="${p.id}" title="Remove">✕</button>` : ''}
         </li>`).join('')}</ul>
+      ${s.players[0]?.icon != null ? '<p class="charm-tip">Tap your picture to change it</p>' : ''}
+      <div class="bot-slot" id="bot-slot"></div>
     </div>
-    <p class="hint">Friends join at <code>${esc(base)}</code> with code <b>${esc(s.code)}</b>.<br>
-      Show the shared board on a laptop or TV: <code>${esc(base)}/board?room=${esc(s.code)}</code></p>
     ${isHost
-      ? `<button class="btn big block" data-do="start" ${n < s.minPlayers ? 'disabled' : ''}>${n < s.minPlayers ? `Need ${s.minPlayers - n} more wizard${s.minPlayers - n > 1 ? 's' : ''}` : '✦ Begin the Term'}</button>`
+      ? `<button class="btn big block" data-do="start" ${n < s.minPlayers ? 'disabled' : ''}>${n < s.minPlayers ? Invite.waiting(s.minPlayers - n) : '✦ Begin the Term'}</button>`
       : `<div class="waiting">Waiting for the host to begin<span class="dots"></span></div>`}
-    <p style="text-align:center"><button class="btn ghost" data-do="leave">Leave room</button></p>`);
+    <div class="lobby-more"><button class="btn ghost" data-do="learn">📖 Learn the spells</button><button class="btn ghost" data-do="leave">Leave room</button></div>
+    <p class="hint burnt">No camera? Friends can open <code>${esc(base)}</code> and enter <b>${esc(s.code)}</b>.<br>
+      Show the shared board on a laptop or TV: <code>${esc(base)}/board?room=${esc(s.code)}</code></p>`);
+  if (isHost && s.players[0].bot !== undefined) BotDial.mount(document.getElementById('bot-slot'), bots, 10 - (n - bots), count => act({ type: 'bots', count }));
+  });
 }
 
 /* -------------------------------------------------------------- roles */
-const ROLE_SIGIL = { order: SIGIL.ward, seer: '👁️', healer: '✚', turncoat: '🎭', follower: SIGIL.curse, darklord: '♛' };
+const ROLE_SIGIL = { order: SIGIL.phoenix, seer: '⚗️', healer: '✚', turncoat: '🎭', follower: SIGIL.curse, darklord: '♛' };
 
 function roleCardHTML(s, flipped) {
   const me = s.me, info = s.roleInfo[me.role];
   const team = me.team;
   const known = Object.entries(me.known || {});
-  const allies = known.length ? `<div class="allies">${me.role === 'seer' ? 'Your vision revealed:' : 'You know:'}<br>${known.map(([id, lbl]) =>
-    `<span class="tag ${lbl === 'darklord' ? 'dl' : 'dark'}">${esc(pname(s, id))} · ${lbl === 'darklord' ? 'Dark Lord' : 'Hollow Circle'}</span>`).join(' ')}</div>` : '';
-  const turned = me.turned ? `<div class="allies"><span class="tag dl">You have turned to the Hollow Circle</span></div>` : '';
+  const allies = known.length ? `<div class="allies">${me.role === 'seer' ? 'You know as a double agent:' : 'You know:'}<br>${known.map(([id, lbl]) =>
+    `<span class="tag ${lbl === 'darklord' ? 'dl' : 'dark'}">${esc(pname(s, id))} · ${lbl === 'darklord' ? 'Voldemort' : 'Death Eater'}</span>`).join(' ')}</div>` : '';
+  const turned = me.turned ? `<div class="allies"><span class="tag dl">You have joined the Death Eaters</span></div>` : '';
   return `
     <div class="role-stage"><div class="role-card ${flipped ? 'flipped' : ''}" data-do="flip">
-      <div class="role-face role-back"><div class="logo">${SIGIL.logo}</div><span>TAP TO REVEAL</span></div>
+      <div class="role-face role-back"><div class="logo crest">${SIGIL.crest}</div><span>TAP TO REVEAL</span></div>
       <div class="role-face role-front ${team} ${me.role === 'darklord' ? 'darklord' : ''}">
-        <div class="r-team">${team === 'light' ? 'Order of the Lantern' : 'The Hollow Circle'}</div>
+        <div class="r-team">${team === 'light' ? 'Order of the Phoenix' : 'The Death Eaters'}</div>
         <div class="r-sigil">${ROLE_SIGIL[me.role]}</div>
         <div class="r-name">${esc(info.name)}</div>
         <div class="r-desc">${esc(info.desc)}</div>
@@ -204,75 +245,130 @@ function roleCardHTML(s, flipped) {
 }
 
 function openRole() {
+  closeSpell();
   const root = document.getElementById('modal-root');
   root.innerHTML = `<div class="modal" data-close><div class="modal-inner">${roleCardHTML(S.state, true)}<p class="hint">Tap anywhere to hide</p></div></div>`;
   root.querySelector('.modal').onclick = () => { root.innerHTML = ''; };
 }
 
+/* Who is offline can change while the question is open. */
+function paintRestart(s) {
+  const el = document.getElementById('ask-text');
+  if (!el) return;
+  if (!s.game || s.phase === 'gameOver') { closeSpell(); return; }
+  const gone = s.players.filter(p => !p.connected && p.id !== s.me.id), left = s.players.length - gone.length;
+  patch(el, `<p>This game ends for everyone, with no winner.</p>
+    ${gone.length ? `<p class="ask-gone"><b>${gone.map(p => esc(p.name)).join(', ')}</b> ${gone.length > 1 ? 'are' : 'is'} offline and will be removed.</p>` : ''}
+    <p>${left < s.minPlayers ? `Only ${left} ${left === 1 ? 'wizard is' : 'wizards are'} left, so you go back to the waiting room. There you can add bots or wait for friends.` : `${gone.length ? `The other ${left} wizards` : 'The same wizards'} start a new game, with new secret roles and new spells.`}</p>`);
+}
+
+/* Only the host gets here. It asks first, because the running game is lost. */
+function askRestart() {
+  closeSpell();
+  const root = document.getElementById('modal-root');
+  root.innerHTML = `<div class="modal"><div class="modal-inner panel ask-restart" role="alertdialog" aria-labelledby="ask-title" aria-describedby="ask-text"><h3 id="ask-title">Restart the game?</h3>
+    <div id="ask-text"></div>
+    <div class="spell-btns"><button class="btn ghost" data-ask="no">Keep playing</button><button class="btn" data-ask="yes">↻ Restart</button></div></div></div>`;
+  paintRestart(S.state);
+  const modal = root.firstElementChild;
+  modal.onclick = e => {
+    const answer = e.target.closest('[data-ask]')?.dataset.ask;
+    if (!answer && e.target !== modal) return;
+    closeSpell();
+    if (answer === 'yes') act({ type: 'restart' });
+  };
+  modal.onkeydown = e => {
+    if (e.key === 'Escape') closeSpell();
+    if (e.key === 'Tab') { e.preventDefault(); [...modal.querySelectorAll('button')].find(b => b !== document.activeElement).focus(); }
+  };
+  modal.querySelector('button').focus();
+}
+
 /* --------------------------------------------------------------- game */
+// A computer shows the wizards in the left column, under the tracks. On a phone they are one of the tabs.
+const WIDE = matchMedia('(min-width: 1100px) and (pointer: fine)');
+function arrange() {
+  const players = document.getElementById('players');
+  if (!players) return;
+  if (WIDE.matches) document.querySelector('.g-main').append(players); else document.getElementById('tabs').after(players);
+  document.getElementById('news').open = true;  // only a computer can fold it away
+}
+WIDE.addEventListener('change', arrange);
+
 function renderGame(s) {
   if (S.mode !== 'game') {
     S.mode = 'game';
     $screen.innerHTML = `
       <div class="game">
         <div class="topbar" id="top"></div>
-        <div class="status" id="status"></div>
-        <div class="section action" id="action"></div>
-        <div class="section panel" id="tracks"></div>
-        <div class="section panel" id="locs"></div>
-        <div class="section panel" id="spells"></div>
-        <div class="section panel" id="whispers"></div>
-        <div class="section panel" id="players"></div>
-        <details class="section panel" id="logbox"><summary>Chronicle</summary><ul class="log" id="log"></ul></details>
+        <div class="g-main">
+          <div class="status" id="status"></div>
+          <div class="section action" id="action"></div>
+          <div class="section panel" id="tracks"></div>
+        </div>
+        <div class="g-side">
+          <div class="tabs" id="tabs" role="group" aria-label="Game details"></div>
+          <div class="panel tabpane" id="players"></div>
+          <div class="panel tabpane" id="locs"></div>
+          <div class="panel tabpane" id="whispers"></div>
+          <details class="panel tabpane" id="news"><summary class="wide-only">The Daily Prophet</summary><ul class="log" id="log"></ul></details>
+        </div>
       </div>`;
+    arrange();
   }
   const g = s.game, me = s.me;
   document.body.dataset.act = g.act;
   patch(document.getElementById('top'), `
-    <div class="act-pill">Act ${ROMAN[g.act]}<small>${ACT_NAMES[g.act]}${g.round ? ` · Round ${g.round}` : ''}</small></div>
+    <div class="act-pill">Act ${ROMAN[g.act]}${g.round ? ` · Round ${g.round}` : ''}<small>${ACT_NAMES[g.act]}</small></div>
     <div class="spacer"></div>
-    <span class="tag">Room ${esc(s.code)}</span>
-    ${s.phase !== 'reveal' ? `<button class="btn ghost role-btn" data-do="role">👁 My Role</button>` : ''}`);
+    <span class="tag room-tag">Room ${esc(s.code)}</span>
+    ${me.isHost && s.phase !== 'gameOver' ? '<button class="btn ghost role-btn restart-btn" data-do="restart" aria-label="Restart the game for everyone">↻<span class="wide-only"> Restart</span></button>' : ''}
+    ${s.phase !== 'reveal' && me.role ? `<button class="btn ghost role-btn" data-do="role">👁 My Role</button>` : ''}`);
   patch(document.getElementById('status'), (S.offline ? '<span class="bad">Reconnecting…</span> ' : '') + statusText(s));
   patch(document.getElementById('action'), actionHTML(s));
   patch(document.getElementById('tracks'), s.phase === 'reveal' ? '' : tracksHTML(s));
-  document.getElementById('tracks').classList.toggle('hidden', s.phase === 'reveal');
+  document.querySelector('.game').dataset.phase = s.phase;  // the role card and the ending have the screen to themselves
 
-  const searching = s.phase === 'search' && g.hm === me.id;
-  patch(document.getElementById('locs'), `<h3>Soul Anchor Locations ${me.team === 'dark' ? '<span class="tag dark">you know where they hide</span>' : ''}</h3>` +
+  patch(document.getElementById('locs'), `<h3 class="wide-only">Horcrux Locations</h3>${me.team === 'dark' ? '<p class="pane-tip">Only Death Eaters see where the Horcruxes hide.</p>' : ''}` +
     locationsHTML(s, { anchorLocs: me.anchorLocs, selectable: false }));
-  document.getElementById('locs').classList.toggle('hidden', s.phase === 'reveal' || searching);
-
-  patch(document.getElementById('spells'), spellsHTML(s));
-  document.getElementById('spells').classList.toggle('hidden', s.phase === 'reveal');
 
   const notes = (me.notes || []).slice().reverse();
-  patch(document.getElementById('whispers'), `<h3>Secret Whispers</h3>` + (notes.length
+  patch(document.getElementById('whispers'), '<h3 class="wide-only">Secret Whispers</h3>' + (notes.length
     ? `<ul class="notes">${notes.map(n => `<li class="${n.kind} ${S.seenNotes.has(n.id) ? '' : 'new'}">${esc(n.text)}</li>`).join('')}</ul>`
     : `<div class="hint" style="margin:0">Private information you learn will appear here.</div>`));
-  document.getElementById('whispers').classList.toggle('hidden', s.phase === 'reveal');
 
-  patch(document.getElementById('players'), `<h3>Wizards</h3><div class="roster">${s.players.map(p => playerCard(s, p)).join('')}</div>`);
+  patch(document.getElementById('players'), `<h3 class="wide-only">Wizards</h3><div class="roster">${s.players.map(p => playerCard(s, p)).join('')}</div>`);
   patch(document.getElementById('log'), logHTML(s));
+  renderTabs(s);
+}
+
+const TABS = [['players', '🧙', 'Wizards'], ['locs', '🗺️', 'Horcruxes'], ['whispers', '🤫', 'Whispers'], ['news', '📰', 'News']];
+function renderTabs(s) {
+  const notes = s.me.notes || [];
+  if (S.tab === 'whispers') notes.forEach(n => S.readNotes.add(n.id));
+  const unread = notes.filter(n => !S.readNotes.has(n.id)).length;
+  patch(document.getElementById('tabs'), TABS.map(([id, icon, name]) => `<button class="${S.tab === id ? 'on' : ''}" data-do="tab" data-tab="${id}" aria-pressed="${S.tab === id}"><i>${icon}</i>${name}${id === 'whispers' && unread ? `<b aria-label="${unread} new">${unread}</b>` : ''}</button>`).join(''));
+  TABS.forEach(([id]) => document.getElementById(id).classList.toggle('hidden', S.tab !== id));
 }
 
 function playerCard(s, p, opts = {}) {
   const g = s.game, me = s.me;
   const tags = [];
   if (p.id === me.id) tags.push('<span class="tag you">You</span>');
-  if (g.hm === p.id) tags.push('<span class="tag hm">Headmaster</span>');
-  if (g.dp === p.id) tags.push('<span class="tag dp">Deputy</span>');
-  else if (g.nominee === p.id && !g.dp) tags.push('<span class="tag dp">Nominee</span>');
-  if (g.dlRevealed === p.id) tags.push('<span class="tag dl">Dark Lord</span>');
-  else if (me.known?.[p.id]) tags.push(`<span class="tag ${me.known[p.id] === 'darklord' ? 'dl' : 'dark'}">${me.known[p.id] === 'darklord' ? 'Dark Lord' : 'Hollow Circle'}</span>`);
-  if (s.phase === 'gameOver' && g.roles) tags.push(`<span class="tag ${g.roles[p.id].team === 'dark' ? 'dark' : 'ok'}">${esc(s.roleInfo[g.roles[p.id].role].name)}</span>`);
-  if (!p.alive) tags.push('<span class="tag">Banished</span>');
-  if (g.investigated.includes(p.id)) tags.push('<span class="tag">Investigated</span>');
+  if (g.hm === p.id) tags.push('<span class="tag hm">Dumbledore</span>');
+  if (g.dp === p.id) tags.push('<span class="tag dp">Harry</span>');
+  else if (g.nominee === p.id && !g.dp) tags.push('<span class="tag dp">Harry?</span>');
+  const over = s.phase === 'gameOver' && g.roles?.[p.id];  // then the real role replaces what this player knew
+  if (over) tags.push(`<span class="tag ${over.team === 'dark' ? 'dark' : 'ok'}">${esc(s.roleInfo[over.role].name)}</span>`);
+  else if (g.dlRevealed === p.id) tags.push('<span class="tag dl">Voldemort</span>');
+  else if (me.known?.[p.id]) tags.push(`<span class="tag ${me.known[p.id] === 'darklord' ? 'dl' : 'dark'}">${me.known[p.id] === 'darklord' ? 'Voldemort' : 'Death Eater'}</span>`);
+  if (!p.alive) tags.push('<span class="tag">In Azkaban</span>');
+  if (g.investigated.includes(p.id)) tags.push('<span class="tag">Questioned</span>');
   if (opts.reason) tags.push(`<span class="tag">${opts.reason}</span>`);
   const voted = s.phase === 'vote' && g.voted.includes(p.id);
   const cls = ['pcard', p.alive ? '' : 'dead', p.connected ? '' : 'offline', g.hm === p.id ? 'is-hm' : '', g.dp === p.id ? 'is-dp' : '',
     opts.pick && S.sel === p.id ? 'selected' : ''].join(' ');
-  const inner = `${avatar(p.name)}<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="ptags">${tags.join('')}</span></span>${voted ? '<span class="voted-mark">✔</span>' : ''}`;
+  const inner = `${avatar(p)}<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="ptags">${tags.join('')}</span></span>${voted ? '<span class="voted-mark">✔</span>' : ''}`;
   if (opts.pick) return `<button class="${cls}" data-pid="${p.id}" data-do="select" data-val="${p.id}" ${opts.disabled ? 'disabled' : ''}>${inner}</button>`;
   return `<div class="${cls}" data-pid="${p.id}">${inner}</div>`;
 }
@@ -288,6 +384,7 @@ function confirmBtn(label, doName, extraCls = '') {
 
 const wait = text => `<div class="panel waiting">${text}<span class="dots"></span></div>`;
 
+/* What this player must do now. Empty while waiting: the line above already says who everyone is waiting for. */
 function actionHTML(s) {
   const g = s.game, me = s.me, ph = s.phase;
   const isHm = g.hm === me.id;
@@ -299,93 +396,93 @@ function actionHTML(s) {
         : `<button class="btn big block" data-do="ready">I understand my role</button>`}`;
   }
   if (ph === 'gameOver') return gameOverHTML(s);
-  if (!me.alive) return `<div class="panel waiting">You have been banished. Watch the fate of the academy unfold…</div>`;
+  if (!me.alive) return `<div class="panel waiting">You are in Azkaban. Watch what happens to Hogwarts…</div>`;
 
   switch (ph) {
-    case 'event': return wait('Read the event');
+    case 'event': return '';
     case 'nominate':
-      if (!isHm) return wait(`${esc(pname(s, g.hm))} is choosing a Deputy`);
-      return `<div class="panel"><div class="prompt">You are Headmaster. Nominate a Deputy.</div>
-        ${picker(s, p => g.eligible.includes(p.id), () => 'Term-limited')}
-        ${confirmBtn('Nominate', 'nominate')}</div>`;
+      if (!isHm) return '';
+      return `<div class="panel"><div class="prompt">You are Albus Dumbledore. Choose who will be Harry Potter.</div>
+        ${picker(s, p => g.eligible.includes(p.id), () => 'Not allowed this round')}
+        ${confirmBtn('Choose as Harry', 'nominate')}</div>`;
     case 'vote':
       if (me.voted) return wait(`Your vote is sealed. ${g.voted.length}/${s.players.filter(p => p.alive).length} have voted`);
-      return `<div class="panel"><div class="prompt">Should ${esc(pname(s, g.hm))} &amp; ${esc(pname(s, g.nominee))} govern?</div>
-        ${g.curses >= 3 ? `<div class="sub bad">If ${esc(pname(s, g.nominee))} is the Dark Lord, the Hollow Circle wins.</div>` : ''}
-        ${me.silverActive ? '<div class="sub">🗣️ Silver Tongue active: your vote counts twice.</div>' : ''}
+      return `<div class="panel"><div class="prompt">Do you trust ${esc(pname(s, g.hm))} as Dumbledore and ${esc(pname(s, g.nominee))} as Harry?</div>
+        ${g.curses >= 3 ? `<div class="sub bad">If ${esc(pname(s, g.nominee))} is Voldemort, the Death Eaters win.</div>` : ''}
+        ${me.silverActive ? '<div class="sub">🗣️ Sonorus active: your vote counts twice.</div>' : ''}
         <div class="vote-btns">
           <button class="btn lumos" data-do="vote" data-val="1"><b>☀</b>Lumos<small>Yes</small></button>
           <button class="btn nox" data-do="vote" data-val="0"><b>☾</b>Nox<small>No</small></button>
         </div></div>`;
-    case 'voteResult': return wait('The votes are revealed');
+    case 'voteResult': return '';
     case 'hmDiscard':
-      if (!me.hand) return wait(`${esc(pname(s, g.hm))} is choosing a decree to discard`);
+      if (!me.hand) return '';
       return `<div class="panel"><div class="prompt">Discard one decree. The other two go to ${esc(pname(s, g.dp))}.</div>
         ${handHTML(me.hand)}${confirmBtn('Discard selected', 'discard', 'danger')}</div>`;
     case 'dpEnact':
-      if (!me.hand) return wait(`${esc(pname(s, g.dp))} is choosing a decree to enact`);
+      if (!me.hand) return '';
       return `<div class="panel"><div class="prompt">Choose the decree to enact.</div>
         ${handHTML(me.hand)}${confirmBtn('Enact selected', 'enact')}</div>`;
-    case 'enacted': return wait('A decree is sealed');
+    case 'enacted': return '';
     case 'search':
-      if (!isHm) return wait(`${esc(pname(s, g.hm))} is choosing where to search`);
-      return `<div class="panel"><div class="prompt">Search a location for a Soul Anchor.</div>
-        ${me.team === 'dark' ? '<div class="sub">You know where the anchors hide. Choose wisely.</div>' : ''}
+      if (!isHm) return '';
+      return `<div class="panel"><div class="prompt">Search a location for a Horcrux.</div>
+        ${me.team === 'dark' ? '<div class="sub">You know where the Horcruxes are hidden. Choose wisely.</div>' : ''}
         ${locationsHTML(s, { selectable: true, selected: S.sel, anchorLocs: me.anchorLocs })}
         ${confirmBtn('Search here', 'search')}</div>`;
-    case 'searchResult': return wait('The search is complete');
+    case 'searchResult': return '';
     case 'peek':
-      if (!isHm) return wait(`${esc(pname(s, g.hm))} is gazing into the Scrying Orb`);
+      if (!isHm) return '';
       return `<div class="panel"><div class="prompt">🔮 The next three decrees are:</div>
         <div class="cards">${me.peek.map(c => cardHTML(c, 'static')).join('')}</div>
         <p class="sub" style="margin-top:12px">Only you see this. Share it or lie, as you see fit.</p>
         <button class="btn block" data-do="peekDone">Close the orb</button></div>`;
     case 'truth': case 'appoint': case 'banish': {
-      if (!isHm) return wait(statusText(s).replace(/<[^>]+>/g, ''));
-      const label = { truth: 'Investigate', appoint: 'Appoint', banish: 'Banish' }[ph];
-      const prompt = { truth: '👁️ Cast a Truth Charm to learn someone\'s allegiance.', appoint: '🎓 Choose who becomes the next Headmaster.', banish: '🌀 Choose a wizard to banish from the academy.' }[ph];
+      if (!isHm) return '';
+      const label = { truth: 'Give Veritaserum', appoint: 'Choose', banish: 'Send to Azkaban' }[ph];
+      const prompt = { truth: '🧪 Give someone Veritaserum to learn which team they are on.', appoint: '🎩 Choose who becomes the next Dumbledore.', banish: '⛓️ Choose a wizard to send to Azkaban.' }[ph];
       return `<div class="panel"><div class="prompt">${prompt}</div>
-        ${picker(s, p => ph !== 'truth' || !g.investigated.includes(p.id), () => 'Investigated')}
+        ${picker(s, p => ph !== 'truth' || !g.investigated.includes(p.id), () => 'Questioned')}
         ${confirmBtn(label, 'target', ph === 'banish' ? 'danger' : '')}</div>`;
     }
     case 'reaction': {
       const opts = me.reactionOptions || [];
-      if (!opts.length) return wait(`${esc(pname(s, g.reaction.target))} is responding`);
-      const what = g.reaction.kind === 'truth' ? 'a Truth Charm' : 'a Banishment';
-      return `<div class="panel"><div class="prompt">${esc(pname(s, g.reaction.actor))} casts ${what} at you!</div>
+      if (!opts.length) return '';
+      const what = g.reaction.kind === 'truth' ? 'gives you Veritaserum' : 'orders you to Azkaban';
+      return `<div class="panel"><div class="prompt">${esc(pname(s, g.reaction.actor))} ${what}!</div>
         <div class="spells">
-          ${opts.includes('shield') ? `<button class="spell castable" data-do="react" data-choice="shield"><span class="icon">🛡️</span><span><b>Raise Aegis Shield</b><small>Block it completely (uses your shield).</small></span></button>` : ''}
-          ${opts.includes('duel') ? `<button class="spell castable" data-do="react" data-choice="duel"><span class="icon">⚡</span><span><b>Challenge to a Duel</b><small>Win and the Headmaster is banished instead. Once per game.</small></span></button>` : ''}
-          <button class="spell" data-do="react" data-choice="accept"><span class="icon">🙇</span><span><b>Accept your fate</b><small>${g.reaction.kind === 'truth' ? 'Let the Headmaster see your allegiance.' : 'Submit to the banishment.'}</small></span></button>
-        </div></div>`;
+          ${opts.includes('shield') ? `<button class="spell castable" data-do="react" data-choice="shield"><span class="icon">🛡️</span><span><b>Cast Protego</b><small>Block it completely (uses your shield).</small></span></button>` : ''}
+          ${opts.includes('duel') ? `<button class="spell castable" data-do="react" data-choice="duel"><span class="icon">⚡</span><span><b>Challenge to a Duel</b><small>Win and Dumbledore goes to Azkaban instead. Once per game.</small></span></button>` : ''}
+          <button class="spell" data-do="react" data-choice="accept"><span class="icon">🙇</span><span><b>Accept your fate</b><small>${g.reaction.kind === 'truth' ? 'Let Dumbledore see which team you are on.' : 'Go to Azkaban.'}</small></span></button>
+        </div>${me.hasCast && me.spells.includes('shield') ? '<p class="spell-why">You have already cast a spell this round, so you cannot use Protego now.</p>' : ''}</div>`;
     }
     case 'truthResult': {
-      if (!isHm || !me.truthResult) return wait(`${esc(pname(s, g.hm))} learns the truth`);
+      if (!isHm || !me.truthResult) return '';
       const dark = me.truthResult.team === 'dark';
-      return `<div class="panel" style="text-align:center"><div class="prompt">The Truth Charm reveals…</div>
+      return `<div class="panel" style="text-align:center"><div class="prompt">The Veritaserum reveals…</div>
         <div class="role-front ${dark ? 'dark' : 'light'}" style="position:relative;transform:none;border-radius:16px;padding:20px;animation:popin .7s both">
-          <div class="r-sigil">${dark ? SIGIL.curse : SIGIL.ward}</div>
+          <div class="r-sigil">${dark ? SIGIL.curse : SIGIL.phoenix}</div>
           <div class="r-name">${esc(pname(s, me.truthResult.target))}</div>
-          <div class="r-team">serves the ${dark ? 'Hollow Circle' : 'Order of the Lantern'}</div></div>
+          <div class="r-team">serves the ${dark ? 'Death Eaters' : 'Order of the Phoenix'}</div></div>
         <p class="sub" style="margin-top:12px">Only you know this. Tell the truth… or don't.</p>
         <button class="btn block" data-do="truthDone">Done</button></div>`;
     }
     case 'duel': {
       const d = g.duel;
-      if (![d.a, d.b].includes(me.id)) return wait(`${esc(pname(s, d.a))} and ${esc(pname(s, d.b))} are choosing their spells`);
+      if (![d.a, d.b].includes(me.id)) return '';
       if (me.duelPick) return wait(`You chose ${ELEMENT[me.duelPick].icon} ${ELEMENT[me.duelPick].name}. Waiting for your opponent`);
       const opp = d.a === me.id ? d.b : d.a;
       return `<div class="panel"><div class="prompt">⚡ Duel against ${esc(pname(s, opp))}! Choose your spell.</div>
-        <div class="sub">Flame burns Vine · Vine drinks Tide · Tide quenches Flame</div>
+        <div class="sub">Incendio burns Devil's Snare · Devil's Snare drinks Aguamenti · Aguamenti puts out Incendio</div>
         <div class="duel-picks">${Object.entries(ELEMENT).map(([k, e]) => `<button class="btn" data-do="duel" data-el="${k}"><b>${e.icon}</b>${e.name}</button>`).join('')}</div></div>`;
     }
-    case 'duelResult': return wait('The duel is decided');
+    case 'duelResult': return '';
     case 'fate':
-      if (me.canHeal) return `<div class="panel"><div class="prompt">✚ ${esc(pname(s, me.canHeal))} is about to be banished.</div>
-        <div class="sub">As the Healer, you may save them. You can do this only once per game, and no one will know it was you.</div>
+      if (me.canHeal) return `<div class="panel"><div class="prompt">✚ ${esc(pname(s, me.canHeal))} is about to be sent to Azkaban.</div>
+        <div class="sub">As Remus Lupin, you may save them. You can do this only once per game, and no one will know it was you.</div>
         <div class="vote-btns"><button class="btn" data-do="heal" data-val="1">✚ Save them</button><button class="btn ghost" data-do="heal" data-val="0">Let fate decide</button></div></div>`;
-      return wait('The castle holds its breath');
-    case 'resolution': return wait('');
+      return '';
+    case 'resolution': return '';
   }
   return '';
 }
@@ -394,38 +491,127 @@ function handHTML(hand) {
   return `<div class="cards">${hand.map((c, i) => cardHTML(c, S.sel === i ? 'selected' : S.sel != null ? 'dim' : '').replace('class="decree', `data-do="select" data-val="${i}" class="decree`)).join('')}</div><p class="sub" style="margin-top:12px">Tap a card to select it.</p>`;
 }
 
-function spellsHTML(s) {
+/** Why this spell can't be cast right now, or '' when it can. */
+function spellBlock(s, sp) {
   const me = s.me, g = s.game, ph = s.phase;
-  if (!me.spells.length) return `<h3>Spellbook</h3><div class="hint" style="margin:0">No spells. Arcane Surges grant new ones.</div>`;
-  const can = sp => {
-    if (!me.alive || g.silenced) return false;
-    if (sp === 'echo') return ['nominate', 'vote'].includes(ph) && g.hasLastGov;
-    if (sp === 'sight') return ['nominate', 'vote'].includes(ph);
-    if (sp === 'silver') return ph === 'vote' && !me.voted && !me.silverActive;
-    return false;
+  if (!me.alive) return "Wizards in Azkaban can't cast spells.";
+  if (ph === 'gameOver') return 'The game is over.';
+  if (g.silenced) return 'Silencio: no spells this round.';
+  if (me.hasCast) return 'You have cast a spell this round. Wait for the next round.';
+  if (sp === 'shield') return 'Protego waits for you. It is offered when you are targeted.';
+  if (sp === 'silver') return ph !== 'vote' ? 'Wait for the next vote.' : me.voted ? 'You have already voted.' : me.silverActive ? 'Sonorus is already active.' : '';
+  if (!['nominate', 'vote'].includes(ph)) return 'Wait until Harry is being chosen or voted on.';
+  if (sp === 'echo' && !g.hasLastGov) return 'No government has passed a decree yet.';
+  return '';
+}
+
+/* The Spellbook is one button that stays in the corner of the screen. */
+function bookButton(s) {
+  const b = document.getElementById('bookbtn'), me = s?.me, show = !!s?.game && !!me?.spells && me.alive && !['lobby', 'reveal', 'gameOver'].includes(s.phase);
+  b.classList.toggle('hidden', !show);
+  if (!show) { if (S.bookOpen) closeSpell(); return; }
+  const ready = me.spells.some(sp => !spellBlock(s, sp));
+  b.classList.toggle('castable', ready);
+  patch(b, `<i>📖</i><span>${ready ? 'Cast a spell' : 'Spells'}</span><b>${me.spells.length}</b>`);
+}
+
+function openBook() {
+  const root = document.getElementById('modal-root');
+  S.bookOpen = true; S.spellOpen = null;
+  root.innerHTML = '<div class="modal book-modal"><div class="book-sheet" role="dialog" aria-label="Spellbook" id="book"></div></div>';
+  root.querySelector('.modal').onclick = e => {
+    const t = e.target.closest('[data-book]'), sp = t?.dataset.spell;
+    if (!t) { if (!e.target.closest('.book-sheet')) closeSpell(); return; }
+    if (t.disabled) return;
+    if (t.dataset.book === 'cast') {
+      const [x, y] = FX.at(t);
+      FX.burst(x, y, { count: 60, speed: 5, colors: ['#c9a8ff', '#ffe39a', '#fff'] });
+      act({ type: 'spell', spell: sp }); closeSpell();
+    } else if (t.dataset.book === 'read') openSpell(sp);
+    else if (t.dataset.book === 'learn') { closeSpell(); learnSpells(S.state); }
+    else closeSpell();
   };
-  return `<h3>Spellbook ${g.silenced ? '<span class="tag dark">silenced this round</span>' : ''}</h3><div class="spells">${me.spells.map((sp, i) => {
-    const info = s.spellInfo[sp], c = can(sp), armed = S.armed === i;
-    return `<button class="spell ${c ? 'castable' : ''}" ${c ? `data-do="spell" data-i="${i}" data-spell="${sp}"` : 'disabled'}>
-      <span class="icon">${info.icon}</span><span><b>${esc(info.name)}${armed ? ' · tap again to cast' : ''}</b><small>${esc(info.desc)}${sp === 'shield' ? ' (offered automatically)' : ''}</small></span></button>`;
-  }).join('')}</div>`;
+  paintBook();
+}
+function paintBook() {
+  const s = S.state, el = document.getElementById('book');
+  if (!S.bookOpen || !el || !s?.me?.spells) return;
+  const mine = s.me.spells;
+  patch(el, `<div class="book-head"><h3>📖 Your Spellbook</h3><button class="btn ghost" data-book="close" aria-label="Close">✕</button></div>
+    ${[...new Set(mine)].map(sp => {
+      const info = s.spellInfo[sp], why = spellBlock(s, sp), k = mine.filter(x => x === sp).length;
+      return `<div class="book-row ${why ? '' : 'castable'}"><button class="book-read" data-book="read" data-spell="${sp}"><span class="icon">${info.icon}</span><span><b>${esc(info.name)}${k > 1 ? ` ×${k}` : ''}</b><small>${esc(info.desc)}</small>${why ? `<em>${esc(why)}</em>` : ''}</span></button>
+        ${sp === 'shield' ? '' : `<button class="btn" data-book="cast" data-spell="${sp}" ${why ? 'disabled' : ''}>Cast</button>`}</div>`;
+    }).join('') || '<p class="hint">No spells left. The Room of Requirement event gives new ones.</p>'}
+    <button class="btn ghost block" data-book="learn">What does each spell do?</button>`);
+}
+
+function learnSpells(s) {
+  const all = Object.values(s.spellInfo);
+  all.forEach((info, i) => sceneSpell(info, `Spell ${i + 1} of ${all.length}`));
+}
+
+/* One spell, opened from the Spellbook. The button below the card follows the game while it is open. */
+function openSpell(sp) {
+  const root = document.getElementById('modal-root');
+  S.spellOpen = sp; S.bookOpen = false;
+  root.innerHTML = `<div class="modal"><div class="modal-inner"><div class="event-card spell-card">${spellFace(S.state.spellInfo[sp], 'Your spell')}</div><div id="spell-act"></div></div></div>`;
+  root.querySelector('.modal').onclick = e => {
+    const b = e.target.closest('button');
+    if (b?.disabled || (!b && e.target.closest('.event-card'))) return;
+    if (b?.id === 'castnow') {
+      const [x, y] = FX.at(b);
+      FX.burst(x, y, { count: 60, speed: 5, colors: ['#c9a8ff', '#ffe39a', '#fff'] });
+      act({ type: 'spell', spell: sp });
+    }
+    closeSpell();
+  };
+  paintSpell();
+}
+function closeSpell() { S.spellOpen = null; S.bookOpen = false; document.getElementById('modal-root').innerHTML = ''; }
+function paintSpell() {
+  const s = S.state, sp = S.spellOpen;
+  if (!sp) return;
+  if (!s?.me?.spells?.includes(sp)) { closeSpell(); return; }  // lost it, for example to Fiendfyre
+  const why = spellBlock(s, sp);
+  patch(document.getElementById('spell-act'), `${why ? `<p class="spell-why">${esc(why)}</p>` : ''}
+    <div class="spell-btns">${sp === 'shield' ? '' : `<button class="btn" id="castnow" ${why ? 'disabled' : ''}>✦ Cast now</button>`}<button class="btn ghost">Close</button></div>`);
+}
+
+/* Show new spells as cards: the first hand after the roles, and later gains. */
+function announceSpells(prev, s) {
+  const now = s.me?.spells;
+  if (!now || !prev?.game || s.phase === 'reveal') return;
+  let fresh = now.slice();
+  if (prev.phase !== 'reveal') for (const sp of prev.me.spells) { const i = fresh.indexOf(sp); if (i >= 0) fresh.splice(i, 1); }
+  for (const sp of new Set(fresh)) {
+    const k = fresh.filter(x => x === sp).length;
+    sceneSpell(s.spellInfo[sp], `You have a spell${k > 1 ? ` · ×${k}` : ''}`);
+  }
 }
 
 function gameOverHTML(s) {
   const g = s.game, light = g.winner === 'light';
   const reasons = {
-    wards: 'Five Wards now protect the academy.',
-    'darklord-banished': 'The Dark Lord was banished with no Soul Anchors left.',
-    curses: 'Six Curses have darkened the academy.',
-    'darklord-deputy': 'The Dark Lord was elected Deputy.',
+    wards: 'Five Patronuses now protect Hogwarts.',
+    'darklord-banished': 'Voldemort was sent to Azkaban with no Horcruxes left.',
+    curses: 'Six Dark Marks hang over Hogwarts.',
+    'darklord-deputy': 'Voldemort was elected as Harry.',
   };
-  const mine = s.me.team === g.winner;
+  const mine = s.me.team === g.winner, again = g.again || [], newcomer = !s.me.role, fresh = newWizards(s);
   return `<div class="panel">
-    <div class="winner-banner ${light ? 'good' : 'bad'}">${light ? 'The Order of the Lantern wins!' : 'The Hollow Circle wins!'}<small>${reasons[g.winReason] || ''}</small></div>
-    <p style="text-align:center;font-size:1.3rem">${mine ? '🏆 Your side won!' : '💀 Your side lost.'}</p>
-    <div class="final-roles">${s.players.map((p, i) => `<div class="pcard ${g.roles[p.id].team}" style="animation-delay:${i * .08}s">${avatar(p.name)}
-      <span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="ptags"><span class="tag ${g.roles[p.id].team === 'dark' ? 'dark' : 'ok'}">${esc(s.roleInfo[g.roles[p.id].role].name)}</span></span></span></div>`).join('')}</div>
-    <p>${s.me.isHost ? '<button class="btn big block" data-do="playAgain">✦ Play Again</button>' : '<div class="waiting">The host can start a new game<span class="dots"></span></div>'}</p>
+    <div class="winner-banner ${light ? 'good' : 'bad'}">${light ? 'The Order of the Phoenix wins!' : 'The Death Eaters win!'}<div class="fallen">${fallen(g.winner)}</div><small>${reasons[g.winReason] || ''}</small></div>
+    <p class="my-side">${newcomer ? '🪄 Welcome! You are in the next game.' : mine ? '🏆 Your side won!' : '💀 Your side lost.'}</p>
+    ${fresh.length ? `<p class="joining">Joining the next game: <b>${fresh.map(p => esc(p.name)).join(', ')}</b></p>` : ''}
+    ${again.includes(s.me.id)
+      ? `<div class="waiting">${again.length} of ${s.players.length} want to play again<span class="dots"></span></div>
+         ${s.me.isHost ? '<p><button class="btn big block" data-do="playNow">Start without waiting</button></p>' : ''}
+         <p><button class="btn ghost block" data-do="leave">Quit</button></p>`
+      : `<div class="vote-btns"><button class="btn" data-do="playAgain"><b>↻</b>Play Again</button><button class="btn ghost" data-do="leave"><b>⏻</b>Quit</button></div>
+         ${again.length ? `<p class="hint">${again.length} of ${s.players.length} want to play again</p>` : ''}`}
+    ${s.players.length < 10 || s.players.some(p => p.bot) ? `<p class="hint joining">New wizards can join now with the code <b>${esc(s.code)}</b></p>` : ''}
+    <div class="final-roles detailed">${finalRoles(s).map((p, i) => `<div class="pcard ${p.team}" style="animation-delay:${i * .08}s">${avatar(p)}
+      <span class="pinfo"><span class="pname">${esc(p.name)}${p.id === s.me.id ? ' <em>(you)</em>' : ''}</span><b class="final-role">${esc(s.roleInfo[p.role].name)}</b><small>${p.side}${p.jailed ? ' · sent to Azkaban' : ''}</small></span></div>`).join('')}</div>
   </div>`;
 }
 
@@ -435,6 +621,8 @@ function render() {
   if (!s) return;
   if (s.phase === 'lobby') renderLobby(s);
   else renderGame(s);
+  bookButton(s);
+  paintSpell(); paintBook(); paintRestart(s);
 }
 function renderOffline() {
   const st = document.getElementById('status');
@@ -456,16 +644,18 @@ $screen.addEventListener('click', e => {
         setTimeout(() => {
           const [x, y] = FX.at(document.querySelector('.role-card'));
           const dark = s.me.team === 'dark';
-          FX.burst(x, y, { count: 90, speed: 7, colors: dark ? ['#ff4d7a', '#9b3cff', '#ffd3de'] : ['#9fe3ff', '#ffe39a', '#fff'] });
-          FX.ring(x, y, dark ? '#ff4d7a' : '#9fe3ff', 260, 6);
+          FX.burst(x, y, { count: 90, speed: 7, colors: dark ? GREEN : FIRE });
+          FX.ring(x, y, dark ? '#63e08f' : '#ffd87a', 260, 6);
           navigator.vibrate?.(40);
         }, 450);
       }
       break;
     case 'ready': act({ type: 'ready' }); break;
     case 'role': openRole(); break;
+    case 'restart': askRestart(); break;
     case 'start': act({ type: 'start' }); break;
     case 'playAgain': act({ type: 'playAgain' }); break;
+    case 'playNow': act({ type: 'playAgain', now: true }); break;
     case 'kick': act({ type: 'kick', target: d.id }); break;
     case 'leave': act({ type: 'leave' }).then(() => leaveToHome()); break;
     case 'nominate': act({ type: 'nominate', target: S.sel }); break;
@@ -489,17 +679,13 @@ $screen.addEventListener('click', e => {
       break;
     }
     case 'heal': act({ type: 'heal', save: d.val === '1' }); break;
-    case 'spell': {
-      const i = +d.i;
-      if (S.armed !== i) { S.armed = i; render(); break; }
-      S.armed = null;
-      const [x, y] = FX.at(t);
-      FX.burst(x, y, { count: 60, speed: 5, colors: ['#c9a8ff', '#ffe39a', '#fff'] });
-      act({ type: 'spell', spell: d.spell });
-      break;
-    }
+    case 'learn': learnSpells(s); break;
+    case 'tab': S.tab = d.tab; renderTabs(s); break;
+    case 'icon': { const [x, y] = FX.at(t); FX.burst(x, y, { count: 30, speed: 4, colors: ['#ffe39a', '#fff', '#c9a8ff'] }); act({ type: 'icon' }); break; }
   }
 });
+
+document.getElementById('bookbtn').onclick = openBook;
 
 /* -------------------------------------------------------------- boot */
 const saved = store.get();

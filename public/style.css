@@ -542,3 +542,7 @@ body.shake .game, body.shake .board { animation: shake .4s; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; }
 }
+
+/* Longer themed names: keep them inside small cards and buttons */
+.decree-inner span { font-size: .68em; letter-spacing: 0; line-height: 1.15; text-align: center; }
+.duel-picks .btn { padding-left: 4px; padding-right: 4px; font-size: clamp(.72rem, 3.4vw, 1rem); letter-spacing: 0; }

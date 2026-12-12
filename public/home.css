@@ -1,0 +1,89 @@
+/* Home screen only. Loaded after hogwarts.css. */
+.home.magic { position: relative; max-width: 430px; padding: 14px 20px 40px; }
+
+/* Northern lights over the castle */
+.aurora { position: fixed; inset: 0 0 35%; z-index: -1; pointer-events: none; overflow: hidden; -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); }
+.aurora i { position: absolute; left: -30%; width: 160%; height: 34%; border-radius: 50%; filter: blur(38px); opacity: .34; animation: aurora 17s ease-in-out infinite alternate; background: linear-gradient(90deg, transparent, #2fbf9b 25%, #4a8fe0 50%, #8a5be0 75%, transparent); }
+.aurora i:nth-child(2) { top: 20%; opacity: .24; animation-duration: 23s; animation-direction: alternate-reverse; background: linear-gradient(90deg, transparent, #7c4fe0 30%, #35c79a 65%, transparent); }
+.aurora i:nth-child(3) { top: 42%; height: 22%; opacity: .16; animation-duration: 29s; background: linear-gradient(90deg, transparent, #e0a04a 40%, #b05be0 70%, transparent); }
+@keyframes aurora { from { transform: translateX(-16%) rotate(-7deg); } to { transform: translateX(16%) rotate(6deg) scaleY(1.35); } }
+
+/* Crest inside a turning rune circle */
+.crestseal { position: relative; display: grid; place-items: center; --seal: 224px; width: var(--seal); height: var(--seal); margin: 0 auto -8px; padding: 0; border: 0; border-radius: 50%; color: var(--gold); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  background: radial-gradient(circle, rgba(255, 214, 130, .26), rgba(90, 60, 160, .16) 48%, transparent 70%); }
+.crestseal:focus-visible { outline: 2px solid var(--gold); }
+.crestseal .logo.crest { font-size: calc(var(--seal) * .41); line-height: 0; animation: crestGlow 4s ease-in-out infinite; }  /* it glows but never drifts out of its circle */
+@keyframes crestGlow { 50% { filter: drop-shadow(0 4px 12px rgba(0, 0, 0, .6)) drop-shadow(0 0 30px rgba(232, 194, 117, .95)); } }
+.crestseal:active .logo { scale: .93; }
+.runering { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 6px rgba(255, 206, 110, .8)); }
+.runering circle, .runering path { fill: none; stroke: currentColor; stroke-width: 1.3; opacity: .6; }
+.runering defs path { stroke: none; }
+.runering text { fill: #ffe6a8; font-size: 18px; }
+.runering .r2 path { opacity: .3; }
+.orbit { position: absolute; inset: 0; pointer-events: none; animation: orbit 9s calc(var(--o) * -2.25s) linear infinite; }
+.orbit::before { content: ''; position: absolute; left: 96.4%; top: 50%; width: 4%; height: 4%; margin: -2%; border-radius: 50%; background: #fff; box-shadow: 0 0 8px 3px var(--c), 0 0 22px 7px var(--c); }
+@keyframes orbit { to { transform: rotate(360deg); } }
+
+/* Title */
+.home.magic h1 { margin: 0; line-height: 1.05; background: none; animation: none; filter: drop-shadow(0 3px 3px #000) drop-shadow(0 0 18px rgba(255, 190, 90, .5)); }
+.home.magic h1 small, .home.magic h1 b { display: block; white-space: nowrap; }
+.home.magic h1 small { font-size: 1.5rem; font-weight: 700; } .home.magic h1 b { font-size: clamp(2.3rem, 11.5vw, 3rem); font-weight: 900; }
+.spelled span { display: inline-block; padding: .06em 0; background: linear-gradient(100deg, #c8963f, #fff7d6 35%, #eec67a 55%, #b8832f) 0 0 / 260% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: gilded 7s calc(var(--i) * -.18s) linear infinite; }
+.opening .spelled span { animation: ignite .8s calc(.45s + var(--i) * 75ms) both, gilded 7s calc(var(--i) * -.18s) linear infinite; }
+@keyframes ignite { from { opacity: 0; transform: translateY(14px) scale(1.7) rotate(-9deg); filter: brightness(4) blur(5px); } 45% { opacity: 1; filter: brightness(2.6) blur(0); } }
+.home.magic .tagline { margin: 4px 0 14px; min-height: 1.4em; overflow-wrap: anywhere; }
+.opening .crestseal { animation: summon 1.2s cubic-bezier(.2, 1.3, .4, 1) both; }
+@keyframes summon { from { opacity: 0; transform: scale(.3) rotate(-140deg); } }
+.opening .tagline, .opening .parch, .opening .divider, .opening #create, .opening > .hint { animation: rise .8s 1.1s both; }
+.opening .divider { animation-delay: 1.35s; } .opening #create { animation-delay: 1.45s; } .opening > .hint { animation-delay: 1.6s; }
+
+.spellname { position: absolute; left: 0; right: 0; top: 98px; z-index: 3; font-family: var(--deco); font-weight: 900; font-size: clamp(1.05rem, 5.2vw, 1.5rem); color: #fff; text-shadow: 0 0 8px #000, 0 0 20px #ffcf70, 0 0 44px #ffb52e; pointer-events: none; opacity: 0; }
+.spellname.said { animation: said 2.1s ease-out both; }
+@keyframes said { 0% { opacity: 0; transform: scale(.5); } 18%, 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: translateY(-26px); } }
+
+/* Enchanted parchment */
+.home .parch { position: relative; text-align: left; padding: 18px 18px 20px; margin-bottom: 12px; border-radius: 6px 10px 5px 12px; color: #3a2413;
+  background: radial-gradient(circle at 12% 8%, rgba(120, 76, 24, .3), transparent 30%), radial-gradient(circle at 92% 94%, rgba(120, 76, 24, .38), transparent 36%), linear-gradient(170deg, #f6e8c3, #e5cd97 60%, #d5b577);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .6), 0 0 34px rgba(255, 196, 94, .34), inset 0 0 26px rgba(116, 70, 20, .42); }
+.parch label { display: block; margin: 0 0 2px; font-family: var(--title); font-weight: 700; font-size: .78rem; letter-spacing: .06em; color: #6b2a14; }
+.parch input { color: #2b180c; background: rgba(255, 250, 230, .38); border: 0; border-bottom: 2px solid #8a6231; border-radius: 4px 4px 0 0; }
+.parch input::placeholder { color: rgba(74, 47, 22, .72); }
+.parch input:focus { border-color: #8f1d1d; box-shadow: 0 8px 18px -8px rgba(190, 110, 20, .7); }
+.parch .field { position: relative; margin-bottom: 12px; }
+.parch #name { padding-right: 44px; }
+.parch #join { margin-top: 12px; }
+.quill { position: absolute; left: 15px; bottom: 12px; width: 26px; height: 39px; pointer-events: none; transition: transform .22s ease-out; }
+.quill svg { width: 100%; height: 100%; display: block; overflow: visible; transform-origin: 10% 96%; filter: drop-shadow(2px 3px 2px rgba(60, 30, 8, .4)); animation: quillIdle 3.4s ease-in-out infinite; }
+.quill.writing svg { animation: quillWrite .26s linear; }
+@keyframes quillIdle { 50% { transform: rotate(7deg) translateY(-2px); } }
+@keyframes quillWrite { 25% { transform: rotate(-12deg) translateY(2px); } 75% { transform: rotate(12deg) translateY(-2px); } }
+.btn.ready { animation: ready 1.4s ease-in-out infinite; }
+@keyframes ready { 50% { box-shadow: 0 0 0 4px rgba(255, 220, 140, .6), 0 0 34px 8px rgba(255, 184, 60, .75); } }
+.home.magic .divider { margin: 10px 0; }
+.home.magic #create { position: relative; border-color: rgba(222, 180, 98, .7); box-shadow: 0 0 22px rgba(138, 91, 224, .5), inset 0 0 18px rgba(138, 91, 224, .35); }
+.home.magic .error:empty { display: none; }
+.home.magic .error { background: rgba(10, 10, 26, .85); border-radius: 10px; padding: 6px 12px; }
+
+body:has(.home.magic) .snitch { pointer-events: auto; cursor: pointer; }
+body:has(.home.magic) .snitch::after { content: ''; position: absolute; inset: -18px -8px; }
+
+/* Spells cast from the crest */
+.levitate .parch, .levitate .divider, .levitate #create, .levitate .spelled { animation: levitate 3.4s ease-in-out both !important; }
+.levitate #create { animation-delay: .15s !important; } .levitate .spelled { animation-delay: .25s !important; }
+@keyframes levitate { 25% { transform: translateY(-20px) rotate(-2.2deg); } 50% { transform: translateY(-9px) rotate(1.8deg); } 75% { transform: translateY(-22px) rotate(-1deg); } }
+#world::after { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity .9s; background: radial-gradient(circle at 50% 18%, rgba(255, 246, 214, .75), rgba(255, 214, 130, .2) 55%, transparent 85%); }
+.lumos #world::after { opacity: 1; transition-duration: .15s; }
+#world .candle i { transition: scale .5s; transform-origin: 50% 100%; }
+.incendio #world .candle i { scale: 2.1; }
+
+/* Floo powder */
+.floo { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; background: radial-gradient(ellipse at 50% 100%, #c9ffdc, #2fbf6b 35%, #08351d 80%); animation: flooWash 1.6s ease-in-out both; }
+.floo i { position: absolute; bottom: -14%; left: calc(var(--i) * 12.5% - 14%); width: 28%; height: calc(75% + var(--r) * 45%); border-radius: 50% 50% 46% 46% / 78% 78% 22% 22%; transform-origin: 50% 100%; filter: blur(12px); background: radial-gradient(ellipse at 50% 92%, #f3fff6, #7dffae 30%, rgba(47, 191, 107, .75) 58%, transparent 74%); animation: flooLick calc(.28s + var(--r) * .22s) ease-in-out infinite alternate; }
+@keyframes flooWash { 0% { opacity: 0; transform: translateY(60%); } 24%, 55% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-12%); } }
+@keyframes flooLick { from { transform: scale(.85, .8) skewX(-6deg); } to { transform: scale(1.12, 1.1) skewX(7deg); } }
+
+@media (min-width: 900px) { .home.magic { padding-top: 22px; } }
+@media (max-height: 720px) { .crestseal { --seal: 179px; } }
+@media (prefers-reduced-motion: reduce) { .aurora i, .crestseal .logo, .orbit, .quill svg, .spelled span, .btn.ready { animation: none !important; } .orbit { transform: rotate(calc(var(--o) * 90deg + 45deg)); } }
+.copy { display: block; margin-top: 5px; font-size: .8rem; opacity: .85; }
+@media (max-height: 700px) and (max-width: 900px) { .copy { display: none; } }  /* still in the rule book */
