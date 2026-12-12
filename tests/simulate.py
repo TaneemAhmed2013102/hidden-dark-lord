@@ -364,8 +364,58 @@ def balance(games=500):
         assert 40 <= share <= 60, f"{n} players: one team wins too often"
 
 
+def quitting(games=300):
+    """People quit at any moment. A bot plays on in their place and the game always reaches its end."""
+    seen = Counter()
+    for seed in range(games):
+        random.seed(seed)
+        queue = []
+        g = Game("QUIT", schedule=lambda fn, s: queue.append(fn), rng=random.Random(seed))
+        people = [g.add_player(f"P{i}") for i in range(5 + seed % 6)]
+        for p in people[2:]:
+            p.connected = 1
+        g.action(people[0].id, {"type": "start"})
+        n, go = len(people), people[:-1]
+        for _ in range(3000):
+            if g.phase == "gameOver":
+                break
+            if go and random.random() < 0.1:
+                p = go.pop(0)
+                role, token, was_host, phase = p.role, p.token, g.host_id == p.id, g.phase
+                g.action(p.id, {"type": "leave"})
+                seen[phase] += 1
+                assert g.phase == phase and len(g.players) == n and p.bot and p.role == role
+                assert g.by_token(token) is None, "the old phone still works"
+                assert not was_host or g.host_id == next(q.id for q in g.players if not q.bot and (q.connected or not any(
+                    x.connected for x in g.players if not x.bot)))
+                assert role not in g.log[-1]["text"] and g.view(None)["fx"][-1] == {"id": g.fx_seq, "type": "quit", "player": p.id}
+            moves = [(p.id, a) for p in g.players for a in [choose(g.view(p.id))] if a]
+            if moves:
+                g.action(*random.choice(moves))
+            else:
+                assert queue, f"nobody can act in {g.phase}"
+                queue.pop(0)()
+        assert g.phase == "gameOver" and not g.player(g.host_id).bot
+    assert len(seen) >= 10, seen
+
+    # the last person quits: the room is empty, old timers do nothing, and the code still works
+    queue = []
+    g = Game("LAST", schedule=lambda fn, s: queue.append(fn), rng=random.Random(3))
+    host = g.add_player("Host")
+    g.action(host.id, {"type": "bots", "count": 5})
+    g.action(host.id, {"type": "start"})
+    for p in list(g.players):
+        g.action(p.id, {"type": "ready"})
+    g.action(host.id, {"type": "leave"})
+    for old in queue:
+        old()
+    assert g.phase == "lobby" and g.players == [] and g.host_id is None and g.g is None
+    assert g.add_player("Host").id == g.host_id
+
+
 def main():
     joining_late()
+    quitting()
     host_restart()
     public_spells()
     one_spell_per_round()

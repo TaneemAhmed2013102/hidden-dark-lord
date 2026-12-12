@@ -162,5 +162,7 @@ body:has(.home, .lobby) #rulesbtn { left: auto; right: calc(10px + var(--sr)); p
 @media (max-width: 380px) { body:has(.game) #rulesbtn, body:has(.game) #fullbtn, body:has(.game) #soundbtn { min-width: 40px; width: 40px; padding: 0; } body:has(.game) #soundbtn { left: 6px; } body:has(.game) #fullbtn { left: 50px; } body:has(.game) #rulesbtn { left: 94px; } #bookbtn { font-size: .85rem; padding: 0 9px; gap: 5px; right: 6px; } }
 @media (max-height: 520px) and (orientation: landscape) { #rulesbtn { height: 40px; min-width: 40px; } }
 
-/* the host has one button more in the top bar, so the room code makes place for it on narrow phones */
-.restart-btn { min-width: 40px; padding: 0; font-size: 1.15rem; } @media (max-width: 480px) { .topbar:has(.restart-btn) .room-tag { display: none; } }
+/* the small buttons in the top bar; on narrow phones the room code makes place for them */
+:is(.restart-btn, .quit-btn) { min-width: 40px; padding: 0; font-size: 1.15rem; } @media (max-width: 480px) { .topbar:has(.quit-btn) .room-tag { display: none; } }
+@media (max-width: 400px) { .topbar:has(.restart-btn) .role-word { display: none; } } @media (max-width: 350px) { .topbar .role-word { display: none; } }
+#back .btn { font-size: .95rem; padding: 10px 8px; } #back:not(:empty) { margin-bottom: 12px; }

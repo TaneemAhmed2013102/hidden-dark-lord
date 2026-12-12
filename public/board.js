@@ -21,7 +21,7 @@ function askCode(msg = '') {
     <div class="parch burnt"><p>Type the room code to watch. You don't need a name, and you won't join the game.</p>
       <input id="code" class="code" placeholder="CODE" maxlength="4" autocapitalize="characters" autocomplete="off" aria-label="Room code">
       <button class="btn block" id="go">Show the Board</button><div class="error" role="alert">${esc(msg)}</div></div>
-    <div class="ask-more"><a class="btn ghost" href="/">← Home</a>${document.getElementById('fullbtn') ? '<button class="btn ghost" id="askfull" type="button"></button>' : ''}</div></div>`;
+    <div class="ask-more"><a class="btn ghost" href="/?home">← Home</a>${document.getElementById('fullbtn') ? '<button class="btn ghost" id="askfull" type="button"></button>' : ''}</div></div>`;
   const $full = $screen.querySelector('#askfull'), corner = document.getElementById('fullbtn');
   if ($full) {  // the same button as the one in the corner
     const same = () => { $full.innerHTML = corner.innerHTML; };

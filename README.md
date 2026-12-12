@@ -58,7 +58,11 @@ The Spellbook, a spell that everyone sees, and the rule book.
 5. Not enough people? The host turns the **bot dial** in the lobby to fill empty places with computer players. A friend who joins a full room takes a bot's place.
 6. The host taps **Begin the Term**.
 
-If a phone locks or reloads, it rejoins automatically. When a game has ended, new players can join with the same code and play in the next game. The host can restart a running game for everyone with the **↻** button at the top: everyone who is online gets a new secret role and new spells. Players who are offline at that moment are removed and can join again when that game ends. If fewer than 5 are left, the room goes back to the lobby. Press `Ctrl+C` in the terminal to stop the server.
+If a phone locks or reloads, it rejoins automatically. When a game has ended, new players can join with the same code and play in the next game. The host can restart a running game for everyone with the **↻** button at the top: everyone who is online gets a new secret role and new spells. Players who are offline at that moment are removed and can join again when that game ends. If fewer than 5 are left, the room goes back to the lobby.
+
+Anyone can quit a running game with the **⏻** button at the top. A bot takes their place with the same role, so the others can play on. If the host quits, another player becomes the host. If no other people are left, the game ends. **Home** on the shared board always opens the main page; if that browser still has a place in a room, a button there leads back to it.
+
+Press `Ctrl+C` in the terminal to stop the server.
 
 Settings (environment variables): `PORT=9000`, `MIN_PLAYERS=3` (for testing with fewer people), and `SPEED=0.5` (shortens the pauses between phases).
 
@@ -73,7 +77,7 @@ Everyone is a wizard at Hogwarts, but some players secretly work for Voldemort. 
 | Word | Meaning |
 |---|---|
 | **Host** | The player who made the room. They start the game, can add bots and can restart the game. |
-| **Bot** | A player controlled by the computer. |
+| **Bot** | A player controlled by the computer. A bot also takes the place of someone who quits during a game. |
 | **Role** | Your secret character. It decides your team. |
 | **Dumbledore** | This round's leader. The job moves to the next player each round. |
 | **Harry** | Dumbledore's helper for the round. Also only a job. |

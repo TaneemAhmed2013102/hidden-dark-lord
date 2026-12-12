@@ -14,7 +14,7 @@ const Rules = (() => {
       <p class="rule-note">You may talk, accuse and lie, but <b>never show your phone</b>.</p>`],
     ['words', 'Words', words([
       ['Host', 'The player who made the room. They start the game, can add bots and can restart the game. Whoever is offline when they restart is removed.'],
-      ['Bot', 'A player controlled by the computer.'],
+      ['Bot', 'A player controlled by the computer. A bot also takes the place of someone who quits during a game.'],
       ['Role', 'Your secret character. It decides your team.'],
       ['Dumbledore', 'This round\'s leader. The job moves to the next player each round.'],
       ['Harry', 'Dumbledore\'s helper for the round. Also only a job.'],

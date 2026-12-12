@@ -312,12 +312,30 @@ class Game:
         people = [q for q in self.players if not q.bot]
         if not people:
             self.players = []  # bots don't stay in a room on their own
-        if self.host_id == pid:
-            self.host_id = people[0].id if people else None
+        self.pass_host(pid)
         self.add_log(f"{p.name} left the room.", "system")
         if self.phase == "gameOver":
             self.try_replay()  # the rest may already have agreed
         self.touch()
+
+    def pass_host(self, pid):
+        """When the host goes, another person takes over: if possible one who is online."""
+        if self.host_id == pid:
+            people = [q for q in self.players if not q.bot]
+            self.host_id = next((q.id for q in people if q.connected > 0), people[0].id if people else None)
+
+    def quit_game(self, p):
+        """Leave in the middle of a game. A bot plays on with the same role, so the others can finish."""
+        p.bot, p.bot_at = True, None
+        p.token = secrets.token_urlsafe(16)  # the old phone can no longer act or look
+        self.pass_host(p.id)
+        if self.host_id:
+            self.add_log(f"{p.name} quit the game. A bot plays on in their place.", "system")
+            self.add_fx("quit", player=p.id)
+            return
+        self.players = []  # nobody is left to play with the bots
+        self.g = None
+        self.set_phase("lobby")
 
     # ----------------------------------------------------------------- replay
     def try_replay(self):
@@ -742,8 +760,10 @@ class Game:
         self.set_bots(count)
 
     def _a_leave(self, p, a):
-        self._need(self.phase in ("lobby", "gameOver"), "You can't leave during a game.")
-        self.remove_player(p.id)
+        if self.phase in ("lobby", "gameOver"):
+            self.remove_player(p.id)
+        else:
+            self.quit_game(p)
 
     def _a_icon(self, p, a):
         """Switch to the next character that is free."""

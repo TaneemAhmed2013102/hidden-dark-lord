@@ -64,6 +64,8 @@ function leaveToHome(msg) {
 function newGame() { closeSpell(); S.flipped = false; S.sel = null; S.tab = 'players'; }
 
 function onState(s) {
+  if (!s.me) { leaveToHome(`You are no longer in room ${s.code}.`); return; }  // the host removed this player
+  if (s.me && s.players.find(p => p.id === s.me.id)?.bot) { leaveToHome('You quit the game.'); return; }  // quit in another tab
   const prev = S.state;
   S.state = s;
   if (S.first) {
@@ -141,6 +143,7 @@ function renderHome(msg = '') {
       ${Home.title()}
       <div class="tagline">Find Voldemort before he takes over Hogwarts</div></div>
       <div class="home-form">
+      <div id="back"></div>
       <div class="parch burnt">
         <label for="name">Witch or wizard</label>
         <div class="field"><input id="name" placeholder="Your name" maxlength="16" value="${esc(name)}" autocomplete="nickname"><span class="quill" aria-hidden="true">${Home.QUILL}</span></div>
@@ -179,6 +182,25 @@ function renderHome(msg = '') {
   };
   $code.addEventListener('keydown', e => e.key === 'Enter' && $screen.querySelector('#join').click());
   Home.mount($screen.querySelector('.home'));
+  offerReturn();
+}
+
+function returnToRoom({ code, token }) {
+  S.code = code; S.token = token; S.first = true;
+  $screen.innerHTML = `<div class="home"><div class="logo">${SIGIL.logo}</div><div class="waiting">Returning to room ${esc(code)}<span class="dots"></span></div></div>`;
+  connect();
+}
+
+/* The main page was opened on purpose while this browser still has a place in a room: keep the way back. */
+async function offerReturn() {
+  const mine = store.get();
+  if (!mine) return;
+  const r = await fetch(`/api/check?code=${encodeURIComponent(mine.code)}&token=${encodeURIComponent(mine.token)}`).catch(() => null);
+  if (r?.status === 404) { store.clear(); return; }
+  const el = document.getElementById('back');
+  if (!r?.ok || !el) return;
+  el.innerHTML = `<button class="btn block">↩ Return to room ${esc(mine.code)}</button>`;
+  el.firstChild.onclick = () => { history.replaceState(null, '', '/'); returnToRoom(mine); };
 }
 
 /* ------------------------------------------------------------- lobby */
@@ -262,20 +284,39 @@ function paintRestart(s) {
     <p>${left < s.minPlayers ? `Only ${left} ${left === 1 ? 'wizard is' : 'wizards are'} left, so you go back to the waiting room. There you can add bots or wait for friends.` : `${gone.length ? `The other ${left} wizards` : 'The same wizards'} start a new game, with new secret roles and new spells.`}</p>`);
 }
 
-/* Only the host gets here. It asks first, because the running game is lost. */
-function askRestart() {
+/* Who is still here can change while this question is open, too. */
+function paintQuit(s) {
+  const el = document.getElementById('quit-text');
+  if (!el) return;
+  if (!s.game || s.phase === 'gameOver') { closeSpell(); return; }
+  const others = s.players.some(p => !p.bot && p.id !== s.me.id);
+  patch(el, others
+    ? `<p>A bot takes your place with your role, so the others can play on.</p>${s.me.isHost ? '<p>Another player becomes the host.</p>' : ''}
+       <p class="ask-gone">You can't come back into this game. You can join again when it ends.</p>`
+    : '<p class="ask-gone">No other people are in this game, so it ends now.</p>');
+}
+
+const askRestart = () => ask('Restart the game?', 'ask-text', '↻ Restart', () => act({ type: 'restart' }));  // only for the host
+const askQuit = () => ask('Quit the game?', 'quit-text', '⏻ Quit', quit);
+function quit() {
+  // Go home only when the server knows about it; otherwise the others would wait for this player.
+  return api('/api/action', { code: S.code, token: S.token, action: { type: 'leave' } }).then(() => leaveToHome()).catch(e => S.state && toast(e.message));
+}
+
+/* Asks first, because the running game is lost. */
+function ask(title, textId, yes, run) {
   closeSpell();
   const root = document.getElementById('modal-root');
-  root.innerHTML = `<div class="modal"><div class="modal-inner panel ask-restart" role="alertdialog" aria-labelledby="ask-title" aria-describedby="ask-text"><h3 id="ask-title">Restart the game?</h3>
-    <div id="ask-text"></div>
-    <div class="spell-btns"><button class="btn ghost" data-ask="no">Keep playing</button><button class="btn" data-ask="yes">↻ Restart</button></div></div></div>`;
-  paintRestart(S.state);
+  root.innerHTML = `<div class="modal"><div class="modal-inner panel ask-restart" role="alertdialog" aria-labelledby="ask-title" aria-describedby="${textId}"><h3 id="ask-title">${title}</h3>
+    <div id="${textId}"></div>
+    <div class="spell-btns"><button class="btn ghost" data-ask="no">Keep playing</button><button class="btn" data-ask="yes">${yes}</button></div></div></div>`;
+  paintRestart(S.state); paintQuit(S.state);
   const modal = root.firstElementChild;
   modal.onclick = e => {
     const answer = e.target.closest('[data-ask]')?.dataset.ask;
     if (!answer && e.target !== modal) return;
     closeSpell();
-    if (answer === 'yes') act({ type: 'restart' });
+    if (answer === 'yes') run();
   };
   modal.onkeydown = e => {
     if (e.key === 'Escape') closeSpell();
@@ -323,7 +364,8 @@ function renderGame(s) {
     <div class="spacer"></div>
     <span class="tag room-tag">Room ${esc(s.code)}</span>
     ${me.isHost && s.phase !== 'gameOver' ? '<button class="btn ghost role-btn restart-btn" data-do="restart" aria-label="Restart the game for everyone">↻<span class="wide-only"> Restart</span></button>' : ''}
-    ${s.phase !== 'reveal' && me.role ? `<button class="btn ghost role-btn" data-do="role">👁 My Role</button>` : ''}`);
+    ${s.phase !== 'gameOver' ? '<button class="btn ghost role-btn quit-btn" data-do="quit" aria-label="Quit the game">⏻<span class="wide-only"> Quit</span></button>' : ''}
+    ${s.phase !== 'reveal' && me.role ? `<button class="btn ghost role-btn" data-do="role" aria-label="My Role">👁<span class="role-word"> My Role</span></button>` : ''}`);
   patch(document.getElementById('status'), (S.offline ? '<span class="bad">Reconnecting…</span> ' : '') + statusText(s));
   patch(document.getElementById('action'), actionHTML(s));
   patch(document.getElementById('tracks'), s.phase === 'reveal' ? '' : tracksHTML(s));
@@ -622,7 +664,7 @@ function render() {
   if (s.phase === 'lobby') renderLobby(s);
   else renderGame(s);
   bookButton(s);
-  paintSpell(); paintBook(); paintRestart(s);
+  paintSpell(); paintBook(); paintRestart(s); paintQuit(s);
 }
 function renderOffline() {
   const st = document.getElementById('status');
@@ -653,11 +695,12 @@ $screen.addEventListener('click', e => {
     case 'ready': act({ type: 'ready' }); break;
     case 'role': openRole(); break;
     case 'restart': askRestart(); break;
+    case 'quit': askQuit(); break;
     case 'start': act({ type: 'start' }); break;
     case 'playAgain': act({ type: 'playAgain' }); break;
     case 'playNow': act({ type: 'playAgain', now: true }); break;
     case 'kick': act({ type: 'kick', target: d.id }); break;
-    case 'leave': act({ type: 'leave' }).then(() => leaveToHome()); break;
+    case 'leave': quit(); break;
     case 'nominate': act({ type: 'nominate', target: S.sel }); break;
     case 'vote': {
       const [x, y] = FX.at(t);
@@ -689,11 +732,7 @@ document.getElementById('bookbtn').onclick = openBook;
 
 /* -------------------------------------------------------------- boot */
 const saved = store.get();
-const urlRoom = new URLSearchParams(location.search).get('room');
-if (saved && (!urlRoom || urlRoom.toUpperCase() === saved.code)) {
-  S.code = saved.code; S.token = saved.token;
-  $screen.innerHTML = `<div class="home"><div class="logo">${SIGIL.logo}</div><div class="waiting">Returning to room ${esc(saved.code)}<span class="dots"></span></div></div>`;
-  connect();
-} else {
-  renderHome();
-}
+const urlParams = new URLSearchParams(location.search), urlRoom = urlParams.get('room');
+// /?home is the link on the shared board: always the main page, never a player's own screen.
+if (saved && !urlParams.has('home') && (!urlRoom || urlRoom.toUpperCase() === saved.code)) returnToRoom(saved);
+else renderHome();

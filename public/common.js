@@ -515,6 +515,7 @@ function playEffects(s, seen, opts = {}) {
       case 'heal': sceneHeal(s, f); break;
       case 'gameover': Sound.hush(); sceneGameOver(s, f); break;
       case 'nominate': Sound.ui('nominate'); opts.toast?.(`${pname(s, f.hm)} chooses ${pname(s, f.target)} as Harry`); break;
+      case 'quit': opts.toast?.(`${pname(s, f.player)} quit. A bot plays on in their place.`); break;
       case 'appoint': sceneAppoint(s, f); break;
       case 'spell': {
         Sound.ui('cast');

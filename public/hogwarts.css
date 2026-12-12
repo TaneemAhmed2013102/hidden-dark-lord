@@ -251,9 +251,11 @@ body[data-act="2"] .dementors { opacity: .62; } body[data-act="3"] .dementors { 
 #touchwand { position: fixed; left: -12px; top: -12px; width: 70px; height: 70px; z-index: 80; pointer-events: none; opacity: 0; transform: rotate(-14deg) scale(.6); transform-origin: 12px 12px; transition: opacity .2s, transform .25s cubic-bezier(.2, 1.8, .4, 1); filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .6)); }
 #touchwand.on { opacity: 1; transform: none; } #touchwand svg { width: 100%; height: 100%; display: block; }
 
-/* the host's restart question */
+/* the questions before restarting and quitting */
 .ask-restart { box-sizing: border-box; padding: 20px 20px 22px !important; background: #17132c; } .ask-restart p { margin: 0 0 8px; line-height: 1.35; } .ask-gone { padding: 7px 10px; border-radius: 10px; background: rgba(192, 40, 60, .25); } .ask-gone b { color: #ffb3c4; } .ask-restart .btn { min-width: 0; padding-inline: 6px; } .modal:has(> .ask-restart) { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 380px) { .ask-restart { padding-inline: 14px !important; } .ask-restart .btn { font-size: .88rem; } }
+
+#back:not(:empty) { margin-bottom: 16px; }
 
 /* light turns slowly over every Patronus and Dark Mark: on the tracks (board, phone, computer) and in the hand */
 .slot.on { position: relative; overflow: hidden; } .decree:not(.facedown) .decree-inner { overflow: hidden; }
