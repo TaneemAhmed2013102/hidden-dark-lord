@@ -87,3 +87,9 @@ body:has(.home.magic) .snitch::after { content: ''; position: absolute; inset: -
 @media (prefers-reduced-motion: reduce) { .aurora i, .crestseal .logo, .orbit, .quill svg, .spelled span, .btn.ready { animation: none !important; } .orbit { transform: rotate(calc(var(--o) * 90deg + 45deg)); } }
 .copy { display: block; margin-top: 5px; font-size: .8rem; opacity: .85; }
 @media (max-height: 700px) and (max-width: 900px) { .copy { display: none; } }  /* still in the rule book */
+
+/* the popup that points at the logo; it lies over the title, so nothing moves when it closes */
+.logo-tip { position: absolute; left: 0; right: 0; z-index: 4; width: max-content; max-width: min(94%, 340px); box-sizing: border-box; margin: 6px auto 0; display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 16px; border: 1px solid var(--gold); border-radius: 14px; background: #1b1436; color: #ffefc4; font-size: 1rem; line-height: 1.2; text-align: left; box-shadow: 0 10px 30px #000; animation: tipPop .5s 1.8s cubic-bezier(.2, 1.5, .4, 1) both; }
+.logo-tip::before { content: ''; position: absolute; left: 50%; top: -8px; width: 14px; height: 14px; margin-left: -7px; transform: rotate(45deg); background: inherit; border: solid var(--gold); border-width: 1px 0 0 1px; }
+.logo-tip button { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--gold); font-size: 1.1rem; cursor: pointer; } .logo-tip button:hover { background: rgba(255, 255, 255, .1); } .logo-tip button:focus-visible { outline: 2px solid var(--gold); }
+@keyframes tipPop { from { opacity: 0; transform: translateY(-10px) scale(.8); } }

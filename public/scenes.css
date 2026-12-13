@@ -51,3 +51,15 @@
 .pip.on { animation: pipGlow 1.5s ease-in-out infinite alternate; } @keyframes pipGlow { to { transform: scale(1.35); box-shadow: 0 0 12px 3px #ff5a3c; background: #ff7a4a; } }
 @media (max-height: 520px) { .scene .mapwrap { width: 59vh; } .maploc span { font-size: 30px; } .maploc { font-size: .62rem; } .hx { width: 43vh; } .hx-end { padding: 1px 14px; } .un-crest { width: 34vh; } .un-flames i { font-size: 1.2rem; } }
 @media (prefers-reduced-motion: reduce) { .un-crest, .pip.on, .un-cracks .hot { animation: none; } }
+
+/* Dumbledore and Harry explained (sceneJobs) */
+.jobs { gap: clamp(6px, 1.6vh, 16px); background: radial-gradient(ellipse at 50% 40%, rgba(28, 20, 62, .96), rgba(5, 3, 12, .97)); } .jobs h2 { margin: 0; font-family: var(--title); color: var(--gold); font-size: clamp(1.15rem, min(5.4vw, 5vh), 2.2rem); }
+.jobs p { margin: 2px 0 0; } .jobs b { font-family: var(--title); color: var(--gold); } .job-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 10px; width: min(100%, 860px); }
+.job, .job-round { box-sizing: border-box; padding: 10px 14px; border: 1px solid var(--panel-b); border-radius: 14px; background: rgba(16, 14, 34, .92); font-size: clamp(.95rem, 2.2vh, 1.25rem); line-height: 1.25; } .job { display: flex; gap: 12px; text-align: left; } .job i { font-style: normal; font-size: 2rem; line-height: 1.1; }
+.job-round { width: min(100%, 860px); } .job-round p b { font-family: inherit; } .job-seats { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 22px 6px; margin: 30px 0 8px; padding: 0; }
+.job-seats li { position: relative; width: 62px; display: grid; justify-items: center; font-size: .82rem; line-height: 1.1; opacity: .65; transition: opacity .3s; } .job-seats span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job-seats li::before { position: absolute; top: -22px; font-size: 1.35rem; line-height: 1; } .job-seats .hm, .job-seats .dp { opacity: 1; } .job-seats .hm::before { content: '🧙'; animation: jobHop .5s both; } .job-seats .dp::before { content: '⚡'; animation: jobHop .5s .4s both; } @keyframes jobHop { from { opacity: 0; transform: translateX(-34px); } }
+.job-note { color: #ffb3c4; font-size: clamp(.95rem, 2.2vh, 1.2rem); }
+@media (max-height: 620px) { .job, .job-round { padding: 6px 10px; font-size: .88rem; line-height: 1.15; } .job i { font-size: 1.4rem; } .job-seats { margin: 24px 0 4px; gap: 18px 4px; } .job-seats li { width: 44px; } .job-seats li::before { top: -18px; font-size: 1.1rem; } .job-seats .avatar, .job-seats li > :first-child { zoom: .8; } .job-seats span:last-child { display: none; } .job-note { font-size: .85rem; } }
+@media (max-height: 520px) and (orientation: landscape) { .jobs { gap: 4px; } .jobs h2 { font-size: 1rem; } }
+@media (prefers-reduced-motion: reduce) { .job-seats li::before { animation: none !important; } }

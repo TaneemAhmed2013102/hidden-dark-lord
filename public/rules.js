@@ -86,18 +86,20 @@ const Rules = (() => {
       <h4>Bad team</h4><ul><li>Enact a Patronus sometimes, so people trust you.</li><li>Blame the cards: "I only got Dark Marks!"</li><li>Voldemort: act helpful and friendly, so people want you as Harry.</li></ul>`],
   ];
 
-  let box;
-  function open() {
+  let box, asked = false;
+  /* first: opened by itself for a new player, who closes it with "I understood" instead of the cross */
+  function open(first = false) {
     if (box?.open) return;
     const s = typeof S !== 'undefined' ? S.state : typeof B !== 'undefined' ? B.state : null;
     const all = chapters(s ? s.game?.n || s.players.length : 0);
     box?.remove();
     box = document.createElement('dialog');
     box.id = 'rules'; box.setAttribute('aria-label', 'Rules of the game');
-    box.innerHTML = `<div class="rules-head"><div class="rules-title"><h2>📜 Rules of the Game</h2><button type="button" class="rules-close" aria-label="Close the rules">✕</button></div>
+    box.innerHTML = `<div class="rules-head"><div class="rules-title"><h2>📜 Rules of the Game</h2>${first ? '' : '<button type="button" class="rules-close" aria-label="Close the rules">✕</button>'}</div>
         <nav aria-label="Chapters">${all.map(([id, name]) => `<button type="button" data-go="${id}">${name}</button>`).join('')}</nav></div>
       <div class="rules-page" tabindex="0">${all.map(([id, name, html]) => `<section data-ch="${id}"><h3>${name}</h3>${html}</section>`).join('')}
-        <footer>© 2026 Taneem Ahmed. All rights reserved.<br>Unofficial fan project. Not affiliated with or endorsed by J.K. Rowling or Warner Bros.</footer></div>`;
+        <footer>© 2026 Taneem Ahmed. All rights reserved.<br>Unofficial fan project. Not affiliated with or endorsed by J.K. Rowling or Warner Bros.</footer></div>
+      ${first ? '<div class="rules-ok"><p>New here? Read how the game works. You can open the rules again at any time with 📜.</p><button type="button" class="btn">✓ I understood</button></div>' : ''}`;
     document.body.append(box);
     const page = box.querySelector('.rules-page'), tabs = [...box.querySelectorAll('[data-go]')], parts = [...box.querySelectorAll('section')];
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -113,15 +115,31 @@ const Rules = (() => {
     box.onclick = e => {
       const go = e.target.closest('[data-go]');
       if (go) { const p = parts.find(x => x.dataset.ch === go.dataset.go); page.scrollTo({ top: p.offsetTop - page.offsetTop - 6, behavior: calm ? 'auto' : 'smooth' }); }
-      else if (e.target === box || e.target.closest('.rules-close')) box.close();
+      else if (first ? e.target.closest('.rules-ok .btn') : e.target === box || e.target.closest('.rules-close')) box.close();
     };
+    if (first) {
+      box.oncancel = e => e.preventDefault();
+      box.onclose = () => { try { localStorage.setItem('hdl-rules', '1'); } catch { /* private window: asked again next time */ } };
+    }
     box.showModal(); mark();
+  }
+
+  /* A player's first lobby on this phone: show the rules once. `still` tells whether they are in the room when the time comes. */
+  function welcome(still) {
+    let seen = asked;
+    try { seen = seen || localStorage.getItem('hdl-rules') === '1'; } catch { /* not available */ }
+    if (seen) return;
+    asked = true;
+    setTimeout(() => {
+      if (!still()) { asked = false; return; }
+      box?.close(); open(true);
+    }, 1200);  // after the green flames of the Floo
   }
 
   const btn = document.createElement('button');
   btn.id = 'rulesbtn'; btn.type = 'button'; btn.setAttribute('aria-label', 'Rules of the game');
   btn.innerHTML = '<i aria-hidden="true">📜</i><span>Rules</span>';
-  btn.onclick = open;
+  btn.onclick = () => open();
   document.body.append(btn);
-  return { open };
+  return { open, welcome };
 })();

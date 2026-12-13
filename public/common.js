@@ -277,6 +277,33 @@ function sceneAct(act) {
   });
 }
 
+/* After the welcome to Hogwarts: what Dumbledore and Harry do, and how both jobs move around the table. */
+function sceneJobs(s) {
+  if (!s.game?.hm) return;
+  const at = s.players.findIndex(p => p.id === s.game.hm), seats = [...s.players.slice(at), ...s.players.slice(0, at)].filter(p => p.alive);
+  Cinema.play(scene => {
+    Sound.scene('appoint');
+    scene.classList.add('jobs');
+    scene.innerHTML = `<h2>Two jobs, new every round</h2>
+      <div class="job-cards">
+        <div class="job"><i aria-hidden="true">🧙</i><div><b>Dumbledore</b><p>The leader of the round. Chooses a player to be Harry. Then gets 3 cards, throws 1 away in secret and gives 2 to Harry.</p></div></div>
+        <div class="job"><i aria-hidden="true">⚡</i><div><b>Harry</b><p>The helper of the round. Puts 1 of the 2 cards on the board and throws the other away in secret.</p></div></div>
+      </div>
+      <div class="job-round"><b>🔄 How the jobs move</b><ol class="job-seats">${seats.map(p => `<li>${avatar(p)}<span>${esc(p.name)}</span></li>`).join('')}</ol>
+        <p><b>${esc(seats[0].name)}</b> is the first Dumbledore. Each round the next player becomes Dumbledore and chooses a new Harry. Then everyone votes on the two.</p></div>
+      <p class="job-note">These are only jobs. Your secret role is something else.</p>`;
+    const li = [...scene.querySelectorAll('.job-seats li')];
+    let i = 0;
+    const move = () => {
+      if (!scene.isConnected) return;
+      li.forEach((el, n) => { el.classList.toggle('hm', n === i % li.length); el.classList.toggle('dp', n === (i + 2 + i % 2) % li.length); });
+      i++; setTimeout(move, 1500);
+    };
+    move();
+    return s.me ? Infinity : 16000;  // a phone waits for its player; the shared board goes on by itself
+  });
+}
+
 function sceneSearch(s, f) {
   const loc = s.locations.find(l => l.id === f.location);
   Cinema.play(scene => {
@@ -498,7 +525,7 @@ function playEffects(s, seen, opts = {}) {
   for (const f of fresh) {
     switch (f.type) {
       case 'start': sceneStart(s, f); break;
-      case 'act': sceneAct(f.act); Sound.act(f.act); break;
+      case 'act': sceneAct(f.act); Sound.act(f.act); if (f.act === 1) sceneJobs(s); break;
       case 'event': sceneEvent(s, f.event); break;
       case 'votes': if (s.game.voteResult) sceneVotes(s); break;
       case 'enact': sceneEnact(f.card, f.chaos); break;

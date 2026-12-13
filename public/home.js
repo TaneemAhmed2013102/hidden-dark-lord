@@ -36,7 +36,16 @@ const Home = (() => {
     setTimeout(() => document.body.classList.remove(cls), ms);
   }
 
+  /* A small popup under the logo. Closing it, or casting the first spell, puts it away for good. */
+  let tipDone = localStorage.getItem('hdl-logo-tip') === '1';
+  const tip = () => tipDone ? '' : '<div class="logo-tip" role="note"><span>✨ Click the logo to say some spells</span><button type="button" aria-label="Close this tip">✕</button></div>';
+  function closeTip() {
+    tipDone = true; localStorage.setItem('hdl-logo-tip', '1');
+    document.querySelector('.logo-tip')?.remove();
+  }
+
   function cast(el) {
+    closeTip();
     let i; do i = Math.random() * SPELLS.length | 0; while (i === lastSpell);
     const first = lastSpell < 0; lastSpell = first ? 0 : i;  // the first tap is always the Patronus
     const spell = SPELLS[lastSpell], [x, y] = FX.at(el), out = document.querySelector('.home .spellname');
@@ -83,6 +92,8 @@ const Home = (() => {
     $name.addEventListener('input', write);
     $code.addEventListener('input', ready);
     root.querySelector('#seal').onclick = e => cast(e.currentTarget);
+    const $tip = root.querySelector('.logo-tip button');
+    if ($tip) $tip.onclick = () => { Sound.ui('close'); closeTip(); };
     write(); ready();
     document.fonts?.ready.then(() => $name.isConnected && write());
     writeTitle(root);
@@ -113,5 +124,5 @@ const Home = (() => {
     navigator.vibrate?.([30, 40, 90]);
   });
 
-  return { title, crest, aurora, QUILL, mount, floo };
+  return { title, crest, tip, aurora, QUILL, mount, floo };
 })();

@@ -138,7 +138,7 @@ function renderHome(msg = '') {
   $screen.innerHTML = `
     ${Home.aurora}
     <div class="home magic">
-      <div class="home-head">${Home.crest()}
+      <div class="home-head">${Home.crest()}${Home.tip()}
       <div class="spellname" aria-live="polite"></div>
       ${Home.title()}
       <div class="tagline">Find Voldemort before he takes over Hogwarts</div></div>
@@ -273,10 +273,33 @@ function roleCardHTML(s, flipped) {
     </div></div>`;
 }
 
+/* For each role: what the player does, and how to behave, so that their team wins. */
+const GOAL = {
+  light: 'Get 5 Patronuses on the board, or destroy all 3 Horcruxes and then send Voldemort to Azkaban.',
+  dark: 'Get 6 Dark Marks on the board, or get Voldemort elected as Harry after 3 Dark Marks.',
+};
+const MISSION = {
+  order: ['Choose Patronuses. Vote Nox when you don\'t trust Dumbledore or Harry.', 'Stay calm, you have nothing to hide. Ask questions and watch who gets nervous.'],
+  seer: ['You are always on the Order\'s side. Choose Patronuses and keep the Death Eater you know out of the government.', 'Act like you know nothing and give only small hints, or the Death Eaters will try to get rid of you.'],
+  healer: ['Choose Patronuses. Once per game, save someone you trust from Azkaban.', 'Act like you are nobody special. Don\'t tell anyone about your power.'],
+  turncoat: ['Choose Patronuses for now. At the 3rd Dark Mark you join the Death Eaters, and then you win with them.', 'Stay relaxed and friendly with everyone. Don\'t make enemies.'],
+  turned: ['You changed sides. Choose Dark Marks and help Voldemort get elected as Harry.', 'Bluff! Keep acting like a loyal Order member.'],
+  follower: ['Choose Dark Marks when you can hide it. After 3, help Voldemort get elected as Harry. Keep the others away from the Horcruxes.', 'Bluff! Act like a loyal Order member, blame the cards, and stay calm when someone accuses you.'],
+  darklord: ['Choose Dark Marks when you can hide it. After 3, get elected as Harry.', 'Bluff! Be calm, helpful and friendly, so people trust you.'],
+};
+function missionHTML(s) {
+  const me = s.me;
+  if (!me.alive || s.phase === 'gameOver') return '';
+  const [job, manner] = MISSION[me.turned ? 'turned' : me.role];
+  return `<div class="mission" role="note">
+    <p><b>🏆 How your team wins</b>${GOAL[me.team]}</p><p><b>🪄 What to do</b>${job}</p><p><b>🎭 How to act</b>${manner}</p>
+    <small>⚠️ Keep your role secret. Never show your phone to anyone.</small></div>`;
+}
+
 function openRole() {
   closeSpell();
   const root = document.getElementById('modal-root');
-  root.innerHTML = `<div class="modal" data-close><div class="modal-inner">${roleCardHTML(S.state, true)}<p class="hint">Tap anywhere to hide</p></div></div>`;
+  root.innerHTML = `<div class="modal" data-close><div class="modal-inner">${roleCardHTML(S.state, true)}${missionHTML(S.state)}<p class="hint">Tap anywhere to hide</p></div></div>`;
   root.querySelector('.modal').onclick = () => { root.innerHTML = ''; };
 }
 
@@ -439,7 +462,7 @@ function actionHTML(s) {
   const isHm = g.hm === me.id;
   if (ph === 'reveal') {
     const ready = g.ready.includes(me.id);
-    return `${roleCardHTML(s, S.flipped)}
+    return `${roleCardHTML(s, S.flipped)}${S.flipped ? missionHTML(s) : ''}
       ${!S.flipped ? '<p class="hint">Make sure no one can see your screen, then tap the card.</p>'
         : ready ? wait(`Waiting for the others (${g.ready.length}/${s.players.length})`)
         : `<button class="btn big block" data-do="ready">I understand my role</button>`}`;
@@ -459,6 +482,7 @@ function actionHTML(s) {
       return `<div class="panel"><div class="prompt">Do you trust ${esc(pname(s, g.hm))} as Dumbledore and ${esc(pname(s, g.nominee))} as Harry?</div>
         ${g.curses >= 3 ? `<div class="sub bad">If ${esc(pname(s, g.nominee))} is Voldemort, the Death Eaters win.</div>` : ''}
         ${me.silverActive ? '<div class="sub">🗣️ Sonorus active: your vote counts twice.</div>' : ''}
+        ${me.spells.includes('silver') && !spellBlock(s, 'silver') ? '<div class="vote-tip"><span>🗣️ <b>You have Sonorus.</b> Cast it before you vote, and your vote counts twice.</span><button class="btn ghost" data-do="sonorus">✦ Cast</button></div>' : ''}
         <div class="vote-btns">
           <button class="btn lumos" data-do="vote" data-val="1"><b>☀</b>Lumos<small>Yes</small></button>
           <button class="btn nox" data-do="vote" data-val="0"><b>☾</b>Nox<small>No</small></button>
@@ -671,6 +695,7 @@ function render() {
   if (s.phase === 'lobby') renderLobby(s);
   else renderGame(s);
   bookButton(s);
+  if (s.phase === 'lobby' || (s.phase === 'gameOver' && !s.me.role)) Rules.welcome(() => !!S.state);
   paintSpell(); paintBook(); paintRestart(s); paintQuit(s);
 }
 function renderOffline() {
@@ -715,6 +740,7 @@ $screen.addEventListener('click', e => {
       act({ type: 'vote', vote: d.val === '1' });
       break;
     }
+    case 'sonorus': act({ type: 'spell', spell: 'silver' }); break;
     case 'discard': act({ type: 'discard', index: S.sel }); break;
     case 'enact': act({ type: 'enact', index: S.sel }); break;
     case 'search': act({ type: 'search', location: S.sel }); break;

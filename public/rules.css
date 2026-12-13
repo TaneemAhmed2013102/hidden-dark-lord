@@ -24,3 +24,6 @@
 @media (max-height: 520px) { #rules { height: 100vh; height: 100dvh; } .rules-title { padding-block: 2px 0; } #rules nav { padding-bottom: 6px; } }
 @media (prefers-reduced-motion: reduce) { #rules[open] { animation: none; } }
 #rules footer { margin-top: 30px; padding-top: 12px; border-top: 1px solid rgba(96, 52, 16, .35); text-align: center; font-size: .9rem; color: #6d4a26; }
+/* the question under the rules for a new player */
+.rules-ok { flex: none; display: flex; align-items: center; gap: 14px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-top: 2px solid #b98a3e; background: #3d0b08; color: #ffe9b8; } #rules .rules-ok p { flex: 1; margin: 0; font-size: .98rem; line-height: 1.25; } .rules-ok .btn { flex: none; white-space: nowrap; }
+@media (max-width: 480px) { .rules-ok { flex-direction: column; gap: 8px; } #rules .rules-ok p { text-align: center; } .rules-ok .btn { width: 100%; } }

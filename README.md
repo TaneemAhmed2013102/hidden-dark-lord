@@ -68,7 +68,7 @@ Settings (environment variables): `PORT=9000`, `MIN_PLAYERS=3` (for testing with
 
 # Rules
 
-The same rules are in the game: tap **📜 Rules** on any screen, or on the shared board.
+The same rules are in the game: tap **📜 Rules** on any screen, or on the shared board. They open by themselves the first time a player enters a lobby on their phone, and close with **I understood**. When the game begins, a short page also explains what Dumbledore and Harry do and how these jobs move from player to player.
 
 Everyone is a wizard at Hogwarts, but some players secretly work for Voldemort. The good team must find out who they are. The bad team must lie and stay hidden. You may talk, accuse and lie, but **never show your phone**.
 
@@ -220,6 +220,8 @@ Everyone sees which spell is cast and what it does, but no names. Only the caste
 - 💧 **Aguamenti** (water) beats Incendio.
 
 ## Tips
+
+When you turn over your role card, the game also tells you how your team wins, what to do, and how to act: when to bluff and when to stay calm. You can read it again with **👁 My Role**.
 
 **Good team**
 - Ask Dumbledore and Harry which cards they had. If their stories don't match, one of them may be lying.
