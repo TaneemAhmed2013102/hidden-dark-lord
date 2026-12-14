@@ -7,6 +7,8 @@ const Rules = (() => {
   const words = list => `<dl>${list.map(([w, m]) => `<div><dt>${w}</dt><dd>${m}</dd></div>`).join('')}</dl>`;
   const cards = list => `<div class="rule-cards">${list.map(([icon, name, text, side, cls]) => `<div class="rule-card ${cls || ''}"><i aria-hidden="true">${icon}</i><div><b>${name}</b>${side ? `<em>${side}</em>` : ''}<p>${text}</p></div></div>`).join('')}</div>`;
 
+  const answers = list => list.map(([q, a]) => `<div class="rule-qa"><h4>${q}</h4><p>${a}</p></div>`).join('');
+
   /* n: players in the room, to mark the column that counts for this game (0 = not in a room) */
   const chapters = n => [
     ['goal', 'The game', `
@@ -38,7 +40,7 @@ const Rules = (() => {
       <div class="dark"><h4>💀 Death Eaters</h4><em>The bad team, with Voldemort, wins if</em><ul><li>6 Dark Marks are enacted, <b>or</b></li><li>Voldemort is elected as Harry when 3 or more Dark Marks are on the board.</li></ul></div></div>`],
     ['roles', 'Characters', cards([
       ['🔥', 'Order member', 'Has no secret information. Must watch, listen and think.', 'Good', 'light'],
-      ['⚗️', 'Severus Snape', 'Knows one Death Eater from the start.', 'Good', 'light'],
+      ['⚗️', 'Severus Snape', 'Sees two names marked "maybe a Death Eater". Only one of them really is.', 'Good', 'light'],
       ['✚', 'Remus Lupin', 'Once per game, can secretly save another player from Azkaban.', 'Good', 'light'],
       ['🎭', 'Peter Pettigrew', 'Joins the Death Eaters when the 3rd Dark Mark is enacted. From then on, he wins with them.', 'Good, then bad', 'light'],
       ['💀', 'Death Eater', 'Knows the other Death Eaters, Voldemort and where the Horcruxes are.', 'Bad', 'dark'],
@@ -82,6 +84,19 @@ const Rules = (() => {
       ['Silencio', 'No spells this round.'],
     ]) + `<h4>Wizard Duel</h4><p>In Act III, a player being sent to Azkaban can challenge Dumbledore to a duel, once per game. Both secretly pick a spell, and the loser faces Azkaban. If both pick the same spell, they go again.</p>
       <ul><li>🔥 <b>Incendio</b> (fire) beats Devil's Snare.</li><li>🌿 <b>Devil's Snare</b> (plant) beats Aguamenti.</li><li>💧 <b>Aguamenti</b> (water) beats Incendio.</li></ul>`],
+    ['faq', 'Questions', answers([
+      ['Is Dumbledore always good? Is Harry?', 'No. They are only jobs for one round, and anybody can get them. A Death Eater can be Dumbledore, and Voldemort can be Harry.'],
+      ['What if Voldemort becomes Harry early?', 'With fewer than 3 Dark Marks on the board, nothing special happens. With 3 or more, the Death Eaters win at once.'],
+      ['Does Dumbledore have to destroy a Horcrux after a Patronus?', 'No. Dumbledore has to <b>search</b> one place, and only 3 of the 6 places hide a Horcrux. If the place is empty, nothing is destroyed.'],
+      ['Isn\'t that search unfair to the Death Eaters?', 'No. They and Voldemort know where the Horcruxes are, so as Dumbledore they can search an empty place. But finding nothing every time looks suspicious, and when all 3 empty places are used up, the next search destroys a Horcrux.'],
+      ['Who can send a player to Azkaban?', 'The Dumbledore of the round in which the <b>4th</b> or <b>5th Dark Mark</b> is enacted, good or bad. It is not a Death Eater power. If chaos enacts the card, nobody is sent.'],
+      ['How does the Order send Voldemort to Azkaban?', 'A good Dumbledore with that power picks the player they think is Voldemort. If all 3 Horcruxes are destroyed, the Order wins. If not, the spell bounces back, but everyone learns who Voldemort is.'],
+      ['Can a player escape Azkaban?', 'Yes: with Protego, by winning a Wizard Duel in Act III, or if Lupin saves them. Lupin can do this once per game, but not for themselves.'],
+      ['Snape is a double agent. When does Snape win?', 'Only with the Order. Snape is always on the good team.'],
+      ['Does Snape know who is a Death Eater?', 'Not for sure. Snape sees two names marked "maybe a Death Eater". One really is. The other is a good player, never Voldemort or Pettigrew. Snape has to find out which is which.'],
+      ['Do the Death Eaters and Voldemort know each other?', 'Death Eaters always know Voldemort and each other, so they can help and protect Voldemort. Voldemort knows the Death Eater only with 5–6 players. In bigger games Voldemort has to guess who is helping.'],
+      ['When does Pettigrew win?', 'With the Order if it wins before the 3rd Dark Mark. After the 3rd Dark Mark Pettigrew is a Death Eater, learns who Voldemort is, and wins only with them.'],
+    ])],
     ['tips', 'Tips', `<h4>Good team</h4><ul><li>Ask Dumbledore and Harry which cards they had. If their stories don't match, one of them may be lying.</li><li>After 3 Dark Marks, be very careful who you elect as Harry.</li><li>Snape: give hints, but don't make it obvious that you know something.</li></ul>
       <h4>Bad team</h4><ul><li>Enact a Patronus sometimes, so people trust you.</li><li>Blame the cards: "I only got Dark Marks!"</li><li>Voldemort: act helpful and friendly, so people want you as Harry.</li></ul>`],
   ];

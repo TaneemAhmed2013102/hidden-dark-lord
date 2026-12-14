@@ -137,8 +137,9 @@ function renderHome(msg = '') {
   const name = localStorage.getItem('hdl-name') || '';
   $screen.innerHTML = `
     ${Home.aurora}
+    ${Home.tip()}
     <div class="home magic">
-      <div class="home-head">${Home.crest()}${Home.tip()}
+      <div class="home-head">${Home.crest()}
       <div class="spellname" aria-live="polite"></div>
       ${Home.title()}
       <div class="tagline">Find Voldemort before he takes over Hogwarts</div></div>
@@ -253,12 +254,14 @@ function renderLobby(s) {
 /* -------------------------------------------------------------- roles */
 const ROLE_SIGIL = { order: SIGIL.phoenix, seer: '⚗️', healer: '✚', turncoat: '🎭', follower: SIGIL.curse, darklord: '♛' };
 
+const KNOWN = { darklord: 'Voldemort', follower: 'Death Eater', maybe: 'Death Eater?' };
+
 function roleCardHTML(s, flipped) {
   const me = s.me, info = s.roleInfo[me.role];
   const team = me.team;
   const known = Object.entries(me.known || {});
-  const allies = known.length ? `<div class="allies">${me.role === 'seer' ? 'You know as a double agent:' : 'You know:'}<br>${known.map(([id, lbl]) =>
-    `<span class="tag ${lbl === 'darklord' ? 'dl' : 'dark'}">${esc(pname(s, id))} · ${lbl === 'darklord' ? 'Voldemort' : 'Death Eater'}</span>`).join(' ')}</div>` : '';
+  const allies = known.length ? `<div class="allies">${me.role === 'seer' ? 'Maybe a Death Eater:' : 'You know:'}<br>${known.map(([id, lbl]) =>
+    `<span class="tag ${lbl === 'darklord' ? 'dl' : 'dark'}">${esc(pname(s, id))}${lbl === 'maybe' ? '' : ` · ${KNOWN[lbl]}`}</span>`).join(' ')}</div>` : '';
   const turned = me.turned ? `<div class="allies"><span class="tag dl">You have joined the Death Eaters</span></div>` : '';
   return `
     <div class="role-stage"><div class="role-card ${flipped ? 'flipped' : ''}" data-do="flip">
@@ -273,26 +276,41 @@ function roleCardHTML(s, flipped) {
     </div></div>`;
 }
 
-/* For each role: what the player does, and how to behave, so that their team wins. */
+/* For each role: how the team wins, the role's own duty, what to do in each job, and how to behave. */
 const GOAL = {
   light: 'Get 5 Patronuses on the board, or destroy all 3 Horcruxes and then send Voldemort to Azkaban.',
   dark: 'Get 6 Dark Marks on the board, or get Voldemort elected as Harry after 3 Dark Marks.',
 };
+const DUTY = {
+  light: {
+    hm: 'You get 3 cards. Throw away a Dark Mark and give the other 2 to Harry. After a Patronus, you search one place for a Horcrux.',
+    dp: 'You get 2 cards and play 1. Play a Patronus. If both are Dark Marks, tell everyone you had no choice.',
+    vote: 'Vote Lumos (yes) if you trust both players, or Nox (no) if you don\'t. After 3 Dark Marks be very careful: if Harry is Voldemort, you lose.',
+  },
+  dark: {
+    hm: 'You get 3 cards. Throw away a Patronus and give the other 2 to Harry. If you have to search for a Horcrux, pick an empty place.',
+    dp: 'You get 2 cards and play 1. Play a Dark Mark when you can, and say you had no choice.',
+    vote: 'Vote Lumos (yes) for your own team when you can hide it. After 3 Dark Marks, vote Lumos if Voldemort is picked as Harry.',
+  },
+};
 const MISSION = {
-  order: ['Choose Patronuses. Vote Nox when you don\'t trust Dumbledore or Harry.', 'Stay calm, you have nothing to hide. Ask questions and watch who gets nervous.'],
-  seer: ['You are always on the Order\'s side. Choose Patronuses and keep the Death Eater you know out of the government.', 'Act like you know nothing and give only small hints, or the Death Eaters will try to get rid of you.'],
-  healer: ['Choose Patronuses. Once per game, save someone you trust from Azkaban.', 'Act like you are nobody special. Don\'t tell anyone about your power.'],
-  turncoat: ['Choose Patronuses for now. At the 3rd Dark Mark you join the Death Eaters, and then you win with them.', 'Stay relaxed and friendly with everyone. Don\'t make enemies.'],
-  turned: ['You changed sides. Choose Dark Marks and help Voldemort get elected as Harry.', 'Bluff! Keep acting like a loyal Order member.'],
-  follower: ['Choose Dark Marks when you can hide it. After 3, help Voldemort get elected as Harry. Keep the others away from the Horcruxes.', 'Bluff! Act like a loyal Order member, blame the cards, and stay calm when someone accuses you.'],
-  darklord: ['Choose Dark Marks when you can hide it. After 3, get elected as Harry.', 'Bluff! Be calm, helpful and friendly, so people trust you.'],
+  order: ['You have no secret power. Listen, ask questions and find out who is lying.', 'Stay calm, you have nothing to hide. Watch who gets nervous.'],
+  seer: ['You see two names, and one of them is a Death Eater. Watch which cards they play and how they talk, and find out who it is.', 'Act like you know nothing and give only small hints, or the Death Eaters will try to get rid of you.'],
+  healer: ['When another player is sent to Azkaban, your phone asks if you want to save them. You can do this only once, so save someone you trust.', 'Act like you are nobody special. Don\'t tell anyone about your power.'],
+  turncoat: ['You start on the good team. At the 3rd Dark Mark you join the Death Eaters and win with them. Then open your role again to see your new duties.', 'Stay relaxed and friendly with everyone. Don\'t make enemies.'],
+  turned: ['You changed sides. Now you know who Voldemort is. Help them get elected as Harry.', 'Bluff! Keep acting like a loyal Order member.'],
+  follower: ['Protect Voldemort and help them get elected as Harry after 3 Dark Marks. You know where the Horcruxes are, so lead the others to empty places.', 'Bluff! Act like a loyal Order member, blame the cards, and stay calm when someone accuses you.'],
+  darklord: ['Make people trust you, so they elect you as Harry after 3 Dark Marks. Before that, being Harry doesn\'t win the game. While a Horcrux is left, Azkaban can\'t hold you.', 'Bluff! Be calm, helpful and friendly, like a good player.', 'Vote like a good player would. After 3 Dark Marks, vote Lumos (yes) if you are picked as Harry.'],
 };
 function missionHTML(s) {
   const me = s.me;
   if (!me.alive || s.phase === 'gameOver') return '';
-  const [job, manner] = MISSION[me.turned ? 'turned' : me.role];
+  const [own, manner, vote] = MISSION[me.turned ? 'turned' : me.role], duty = DUTY[me.team];
+  const row = (icon, head, text) => `<li><i aria-hidden="true">${icon}</i><div><b>${head}</b>${text}</div></li>`;
   return `<div class="mission" role="note">
-    <p><b>🏆 How your team wins</b>${GOAL[me.team]}</p><p><b>🪄 What to do</b>${job}</p><p><b>🎭 How to act</b>${manner}</p>
+    <ul>${row('🏆', 'How your team wins', GOAL[me.team])}${row('⭐', 'Your own duty', own)}</ul>
+    <h4>Your duties in a round</h4>
+    <ul>${row('🧙', 'If you are Dumbledore', duty.hm)}${row('⚡', 'If you are Harry', duty.dp)}${row('🗳️', 'When everyone votes', vote || duty.vote)}${row('🎭', 'How to act', manner)}</ul>
     <small>⚠️ Keep your role secret. Never show your phone to anyone.</small></div>`;
 }
 
@@ -433,7 +451,7 @@ function playerCard(s, p, opts = {}) {
   const over = s.phase === 'gameOver' && g.roles?.[p.id];  // then the real role replaces what this player knew
   if (over) tags.push(`<span class="tag ${over.team === 'dark' ? 'dark' : 'ok'}">${esc(s.roleInfo[over.role].name)}</span>`);
   else if (g.dlRevealed === p.id) tags.push('<span class="tag dl">Voldemort</span>');
-  else if (me.known?.[p.id]) tags.push(`<span class="tag ${me.known[p.id] === 'darklord' ? 'dl' : 'dark'}">${me.known[p.id] === 'darklord' ? 'Voldemort' : 'Death Eater'}</span>`);
+  else if (me.known?.[p.id]) tags.push(`<span class="tag ${me.known[p.id] === 'darklord' ? 'dl' : 'dark'}">${KNOWN[me.known[p.id]]}</span>`);
   if (!p.alive) tags.push('<span class="tag">In Azkaban</span>');
   if (g.investigated.includes(p.id)) tags.push('<span class="tag">Questioned</span>');
   if (opts.reason) tags.push(`<span class="tag">${opts.reason}</span>`);
@@ -479,7 +497,7 @@ function actionHTML(s) {
         ${confirmBtn('Choose as Harry', 'nominate')}</div>`;
     case 'vote':
       if (me.voted) return wait(`Your vote is sealed. ${g.voted.length}/${s.players.filter(p => p.alive).length} have voted`);
-      return `<div class="panel"><div class="prompt">Do you trust ${esc(pname(s, g.hm))} as Dumbledore and ${esc(pname(s, g.nominee))} as Harry?</div>
+      return `<div class="panel"><div class="prompt">Dumbledore (${esc(pname(s, g.hm))}) trusts ${esc(pname(s, g.nominee))} as Harry. Do you agree?</div>
         ${g.curses >= 3 ? `<div class="sub bad">If ${esc(pname(s, g.nominee))} is Voldemort, the Death Eaters win.</div>` : ''}
         ${me.silverActive ? '<div class="sub">🗣️ Sonorus active: your vote counts twice.</div>' : ''}
         ${me.spells.includes('silver') && !spellBlock(s, 'silver') ? '<div class="vote-tip"><span>🗣️ <b>You have Sonorus.</b> Cast it before you vote, and your vote counts twice.</span><button class="btn ghost" data-do="sonorus">✦ Cast</button></div>' : ''}

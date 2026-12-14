@@ -22,3 +22,7 @@
 .my-side { text-align: center; font-size: 1.3rem; } .joining { text-align: center; color: #e2d9ee; } .joining b { color: var(--gold); }
 .game .slot { font-size: 2.6rem; }  /* the sign fills the bigger cards */
 .game[data-phase="gameOver"] #players { display: none !important; }  /* the result already lists everyone with their role */
+
+/* your role: the card on the left, your duties beside it */
+.game[data-phase="reveal"] .action:has(.mission) { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 0 26px; align-items: center; max-width: 900px; margin-inline: auto; } .action:has(.mission) .mission { max-width: none; } .game[data-phase="reveal"] .mission + .btn { grid-column: 1 / -1; position: static; box-shadow: none; }
+.modal-inner:has(.mission) { max-width: 920px; width: 92vw; display: grid; grid-template-columns: 300px minmax(0, 1fr); align-items: center; gap: 0 26px; } .modal-inner:has(.mission) .mission { max-width: none; } .modal-inner:has(.mission) .hint { grid-column: 1 / -1; }

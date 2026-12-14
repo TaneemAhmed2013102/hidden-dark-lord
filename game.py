@@ -70,7 +70,7 @@ ROLES = {
     "order": {"name": "Order of the Phoenix", "team": "light",
               "desc": "Protect Hogwarts. Pass 5 Patronus decrees, or destroy every Horcrux and send Voldemort to Azkaban."},
     "seer": {"name": "Severus Snape", "team": "light",
-             "desc": "You serve the Order. As a double agent, you know one Death Eater. Guide the Order without getting caught."},
+             "desc": "You serve the Order. As a double agent, you suspect two wizards, but only one is a Death Eater."},
     "healer": {"name": "Remus Lupin", "team": "light",
                "desc": "You serve the Order. Once per game you may secretly save a wizard from Azkaban."},
     "turncoat": {"name": "Peter Pettigrew", "team": "light",
@@ -383,10 +383,12 @@ class Game:
         rng.shuffle(events)
         anchor_locs = rng.sample([l["id"] for l in LOCATIONS], ANCHOR_COUNT)
 
-        seer_target = None
+        # Snape suspects two wizards: a real Death Eater and somebody who stays good, so never Voldemort or Pettigrew.
+        seer_hints = []
         followers = [p for p in self.players if p.role == "follower"]
         if any(p.role == "seer" for p in self.players) and followers:
-            seer_target = rng.choice(followers).id
+            others = [p for p in self.players if p.team == "light" and p.role not in ("seer", "turncoat")]
+            seer_hints = [rng.choice(followers).id, rng.choice(others).id]
 
         self.g = {
             "n": n, "round": 0,
@@ -402,7 +404,7 @@ class Game:
             "investigated": [], "truth_result": None,
             "events": events, "event": None, "silenced": False,
             "reaction": None, "duel": None, "fate": None, "resolution": None,
-            "healer_used": False, "dl_revealed": False, "seer_target": seer_target,
+            "healer_used": False, "dl_revealed": False, "seer_hints": seer_hints,
             "ready": [], "winner": None, "win_reason": "", "pending_win": None,
             "act": 1, "final": [], "again": [],
             "govs": [], "cleared": [],  # public history: who enacted what, and who is surely not Voldemort
@@ -1034,8 +1036,9 @@ class Game:
             for p in self.players:
                 if p is not me and p.team == "dark":
                     known[p.id] = "follower"
-        if me.role == "seer" and g["seer_target"]:
-            known[g["seer_target"]] = "follower"
+        if me.role == "seer":
+            # In seat order, so the order says nothing about which one is real.
+            known.update({p.id: "maybe" for p in self.players if p.id in g["seer_hints"]})
         return known
 
     def view(self, pid=None):

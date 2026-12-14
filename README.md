@@ -113,7 +113,7 @@ Everyone is a wizard at Hogwarts, but some players secretly work for Voldemort. 
 | Character | Team | What they know or can do |
 |---|---|---|
 | **Order member** | Good | Has no secret information. Must watch, listen and think. |
-| **Severus Snape** | Good | Knows one Death Eater from the start. |
+| **Severus Snape** | Good | Sees two names from the start, both marked "maybe a Death Eater". One really is, the other is from the good team. Neither is Voldemort or Pettigrew. |
 | **Remus Lupin** | Good | Once per game, can secretly save another player from Azkaban. |
 | **Peter Pettigrew** | Good, then bad | Joins the Death Eaters when the 3rd Dark Mark is enacted. From then on, he wins with them. |
 | **Death Eater** | Bad | Knows the other Death Eaters, Voldemort and where the Horcruxes are. |
@@ -219,9 +219,44 @@ Everyone sees which spell is cast and what it does, but no names. Only the caste
 - 🌿 **Devil's Snare** (plant) beats Aguamenti.
 - 💧 **Aguamenti** (water) beats Incendio.
 
+## Questions
+
+**Is Dumbledore always good? Is Harry?**  
+No. They are only jobs for one round, and anybody can get them. A Death Eater can be Dumbledore, and Voldemort can be Harry.
+
+**What if Voldemort becomes Harry early?**  
+With fewer than 3 Dark Marks on the board, nothing special happens. With 3 or more, the Death Eaters win at once.
+
+**Does Dumbledore have to destroy a Horcrux after a Patronus?**  
+No. Dumbledore has to **search** one place, and only 3 of the 6 places hide a Horcrux. If the place is empty, nothing is destroyed.
+
+**Isn't that search unfair to the Death Eaters?**  
+No. They and Voldemort know where the Horcruxes are, so as Dumbledore they can search an empty place. But finding nothing every time looks suspicious, and when all 3 empty places are used up, the next search destroys a Horcrux.
+
+**Who can send a player to Azkaban?**  
+The Dumbledore of the round in which the **4th** or **5th Dark Mark** is enacted, good or bad. It is not a Death Eater power. If chaos enacts the card, nobody is sent.
+
+**How does the Order send Voldemort to Azkaban?**  
+A good Dumbledore with that power picks the player they think is Voldemort. If all 3 Horcruxes are destroyed, the Order wins. If not, the spell bounces back, but everyone learns who Voldemort is.
+
+**Can a player escape Azkaban?**  
+Yes: with Protego, by winning a Wizard Duel in Act III, or if Lupin saves them. Lupin can do this once per game, but not for themselves.
+
+**Snape is a double agent. When does Snape win?**  
+Only with the Order. Snape is always on the good team.
+
+**Does Snape know who is a Death Eater?**  
+Not for sure. Snape sees two names marked "maybe a Death Eater". One really is. The other is a good player, never Voldemort or Pettigrew. Snape has to find out which is which.
+
+**Do the Death Eaters and Voldemort know each other?**  
+Death Eaters always know Voldemort and each other, so they can help and protect Voldemort. Voldemort knows the Death Eater only with 5–6 players. In bigger games Voldemort has to guess who is helping.
+
+**When does Pettigrew win?**  
+With the Order if it wins before the 3rd Dark Mark. After the 3rd Dark Mark Pettigrew is a Death Eater, learns who Voldemort is, and wins only with them.
+
 ## Tips
 
-When you turn over your role card, the game also tells you how your team wins, what to do, and how to act: when to bluff and when to stay calm. You can read it again with **👁 My Role**.
+When you turn over your role card, the game also tells you how your team wins, your own duty, what to do as Dumbledore, as Harry and when you vote, and how to act: when to bluff and when to stay calm. You can read it again with **👁 My Role**.
 
 **Good team**
 - Ask Dumbledore and Harry which cards they had. If their stories don't match, one of them may be lying.

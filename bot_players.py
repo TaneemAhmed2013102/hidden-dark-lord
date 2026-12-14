@@ -23,11 +23,17 @@ def think_time(phase):
 def suspects(v):
     """Players this wizard knows to be on Voldemort's side (for the Order's bots)."""
     g, me = v["game"], v["me"]
-    out = set(me["known"])
+    out = {pid for pid, label in me["known"].items() if label != "maybe"}
     if g.get("dlRevealed"):
         out.add(g["dlRevealed"])
     told = {n["text"] for n in me["notes"]}
     out.update(p["id"] for p in v["players"] if f"Veritaserum: {p['name']} serves the Death Eaters." in told)
+    # Snape suspects two wizards and only one is a Death Eater: if one is cleared, it is the other.
+    maybe = [pid for pid, label in me["known"].items() if label == "maybe"]
+    names = {p["id"]: p["name"] for p in v["players"]}
+    for pid in maybe:
+        if f"Veritaserum: {names.get(pid)} serves the Order of the Phoenix." in told:
+            out.update(set(maybe) - {pid})
     return out
 
 
@@ -40,6 +46,10 @@ def trust(v, enemies):
         for who, weight in ((gov["hm"], 0.8), (gov["dp"], 1.0)):
             if who in score:
                 score[who] += weight if good else -weight
+    maybe = [pid for pid, label in v["me"]["known"].items() if label == "maybe" and pid in score]
+    if not enemies & set(maybe):
+        for who in maybe:
+            score[who] -= 1.2
     for who in enemies:
         score[who] = -9.0
     for n in v["me"]["notes"]:

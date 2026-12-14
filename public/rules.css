@@ -23,6 +23,7 @@
 @media (max-width: 600px) { #rules { width: 100vw; height: 100vh; height: 100dvh; border: 0; border-radius: 0; } .rules-title { padding-top: calc(6px + env(safe-area-inset-top)); } .rules-page { padding: 0 15px calc(30px + env(safe-area-inset-bottom)); } .rule-teams, .rule-cards { grid-template-columns: 1fr; } #rules dl div { grid-template-columns: 7.2em minmax(0, 1fr); } #rules th, #rules td { padding: 6px 4px; } #rules th { font-size: .7rem; overflow-wrap: anywhere; } #rules td { font-size: .92rem; } }
 @media (max-height: 520px) { #rules { height: 100vh; height: 100dvh; } .rules-title { padding-block: 2px 0; } #rules nav { padding-bottom: 6px; } }
 @media (prefers-reduced-motion: reduce) { #rules[open] { animation: none; } }
+.rule-qa { margin: 10px 0; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(96, 52, 16, .4); background: rgba(255, 250, 230, .5); } #rules .rule-qa h4 { margin: 0; line-height: 1.25; } #rules .rule-qa p { margin: 4px 0 0; }
 #rules footer { margin-top: 30px; padding-top: 12px; border-top: 1px solid rgba(96, 52, 16, .35); text-align: center; font-size: .9rem; color: #6d4a26; }
 /* the question under the rules for a new player */
 .rules-ok { flex: none; display: flex; align-items: center; gap: 14px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-top: 2px solid #b98a3e; background: #3d0b08; color: #ffe9b8; } #rules .rules-ok p { flex: 1; margin: 0; font-size: .98rem; line-height: 1.25; } .rules-ok .btn { flex: none; white-space: nowrap; }

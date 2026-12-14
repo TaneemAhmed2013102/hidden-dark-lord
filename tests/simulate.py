@@ -296,6 +296,27 @@ def one_spell_per_round():
     assert not any(g.view(p.id)["me"]["hasCast"] for p in g.players)
 
 
+def snape_hints(games=300):
+    """Snape sees two 'maybe' names: one Death Eater and one who stays good (never Voldemort or Pettigrew), and nobody else sees them."""
+    first = 0
+    for seed in range(games):
+        n = 6 + seed % 5
+        g = Game("SNAP", schedule=lambda fn, s: None, rng=random.Random(seed))
+        for i in range(n):
+            g.add_player(f"P{i}")
+        g.action(g.host_id, {"type": "start"})
+        for p in g.players:
+            known = g.view(p.id)["me"]["known"]
+            if p.role != "seer":
+                assert "maybe" not in known.values()
+                continue
+            assert list(known.values()) == ["maybe", "maybe"] and p.id not in known
+            roles = [g.player(i).role for i in known]
+            assert roles.count("follower") == 1 and not {"darklord", "turncoat"} & set(roles), roles
+            first += roles[0] == "follower"
+    assert .35 < first / games < .65, "the order of the names gives the Death Eater away"
+
+
 def bot_lobby():
     """The host sets how many bots play; people always come before bots."""
     g = Game("BOTS", rng=random.Random(1))
@@ -419,6 +440,7 @@ def main():
     host_restart()
     public_spells()
     one_spell_per_round()
+    snape_hints()
     bot_lobby()
     bot_games()
     print("Balance (bots against bots)")
