@@ -49,13 +49,14 @@ function tracksHTML(s, compact = false) {
     const label = i === 6 ? '<b>☠</b>' : pw ? `<i title="${POWER[pw].name}">${POWER[pw].icon}</i>` : '';
     curse += `<div class="slot curse ${on ? 'on' : ''} ${fresh === 'curse' && g.curses === i ? 'latest' : ''} ${i >= 3 ? 'danger' : ''}">${on ? SIGIL.curse : label}</div>`;
   }
-  const trk = [0, 1, 2].map(i => `<span class="pip ${g.tracker > i ? 'on' : ''}"></span>`).join('');
+  /* every failed vote lights one step; after the third, the top card is passed without a vote */
+  const steps = [1, 2, 3].map(i => `<li class="${g.tracker >= i ? 'on' : ''}">Chaos</li>`).join('') + `<li class="end ${g.tracker >= 3 ? 'on' : ''}">Reveal and pass the top card</li>`;
   return `
     <div class="tracks ${compact ? 'compact' : ''}">
       <div class="track ward-track"><div class="track-label">Patronus <em>${g.wards}/5</em></div><div class="slots">${ward}</div></div>
       <div class="track curse-track"><div class="track-label">Dark Marks <em>${g.curses}/6</em></div><div class="slots">${curse}</div></div>
+      <ol class="chaos-steps" aria-label="Failed votes in a row: ${g.tracker} of 3" title="Each failed vote lights one step. A successful vote starts again.">${steps}</ol>
       <div class="track-meta">
-        <span class="tracker" title="Failed elections — at 3, chaos enacts the top decree">Unrest ${trk}</span>
         <span class="deckinfo" title="Decrees in deck / discard">📜 ${g.deck} · 🗑 ${g.discard}</span>
         <span class="anchorsinfo" title="Horcruxes remaining">${SIGIL.anchor}${g.anchorsLeft}/${g.anchorsTotal}</span>
       </div>
@@ -189,7 +190,7 @@ function sceneEnact(card, chaos) {
     const ward = card === 'ward', colors = ward ? SILVER : GREEN;
     if (!ward) scene.classList.add('avada');
     scene.innerHTML = `
-      ${chaos ? '<div class="cine-sub chaos">Chaos! The top decree enacts itself…</div>' : ''}
+      ${chaos ? '<div class="cine-sub chaos">Chaos! The top card is revealed and passed…</div>' : ''}
       <div class="scroll ${card}">
         <div class="rod top"></div>
         <div class="paper"><div class="paper-inner">

@@ -156,7 +156,7 @@ function renderHome(msg = '') {
       <div class="home-more"><button class="btn ghost block burnt" id="create">✦ Create a New Room</button>
       <a class="watch burnt" id="watch" href="/board">🔭 Watch the Game Board<small>No name needed. Everyone can look.</small></a></div>
       <div class="error" id="err">${esc(msg)}</div>
-      <p class="hint">5–10 players · one phone each · 1–2 hours<br>Tap the crest to cast a spell<small class="copy">© 2026 Taneem Ahmed. All rights reserved.</small></p></div>
+      <p class="hint">5–10 players · one phone each · 1–2 hours<br>Tap the crest to cast a spell<small class="copy">© 2026 Taneem Ahmed. All rights reserved.<br>Core idea based on the board game Secret Hitler.</small></p></div>
     </div>`;
   const $name = $screen.querySelector('#name'), $code = $screen.querySelector('#code'), $err = $screen.querySelector('#err');
   const go = async (path, body) => {

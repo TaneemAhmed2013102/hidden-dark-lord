@@ -172,8 +172,12 @@ input.code { text-transform: uppercase; letter-spacing: .4em; text-align: center
 .slot.latest { animation: slotIn 1.1s cubic-bezier(.2, 1.4, .4, 1); }
 @keyframes slotIn { 0% { transform: scale(2.2) rotate(-12deg); opacity: 0; filter: brightness(3); } 60% { filter: brightness(1.8); } }
 .track-meta { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: .9rem; flex-wrap: wrap; gap: 6px; }
-.pip { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--muted); margin-left: 3px; transition: all .4s; }
-.pip.on { background: var(--bad); border-color: var(--bad); box-shadow: 0 0 8px var(--bad); }
+/* Chaos → Chaos → Chaos → reveal and pass the top card */
+.chaos-steps { display: flex; align-items: stretch; gap: 14px; margin: 6px 0; padding: 0; list-style: none; font-family: var(--title); font-size: .74rem; line-height: 1.15; color: var(--muted); }
+.chaos-steps li { position: relative; display: grid; place-items: center; min-height: 26px; padding: 2px 8px; border: 1px solid currentColor; border-radius: 8px; text-align: center; transition: all .4s; } .chaos-steps .end { flex: 1; border-style: dashed; }
+.chaos-steps li + li::before { content: '→'; position: absolute; right: 100%; width: 16px; text-align: center; font-family: var(--body); color: var(--muted); }
+.chaos-steps .on { color: #fff; border-color: var(--bad); background: #a3203a; }
+@media (max-width: 420px) { .chaos-steps { gap: 12px; font-size: .66rem; } .chaos-steps li { padding: 2px 4px; } .chaos-steps li + li::before { width: 13px; } }
 .anchorsinfo { color: var(--violet); }
 .anchorsinfo .sigil { margin-right: 3px; }
 .warning { color: var(--bad); font-size: .85rem; text-align: center; animation: pulseText 2.4s infinite; }

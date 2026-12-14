@@ -4,7 +4,7 @@ A fan-made, Harry Potter themed hidden-role game for **5–10 players**, about 1
 
 ## See it in action
 
-**The shared board** on a laptop or TV: a spell, a vote, the decrees, a Horcrux, growing unrest, a Wizard Duel and the ending.
+**The shared board** on a laptop or TV: a spell, a vote, the decrees, a Horcrux, growing chaos, a Wizard Duel and the ending.
 
 <img src="docs/demo-board.gif" width="700" alt="Animated demo of the shared board: Sonorus is cast, the votes turn over, a Patronus appears, Hufflepuff's Cup melts, a Dark Mark appears, the school crest cracks, a duel ends in flames, and the Order of the Phoenix wins">
 
@@ -88,8 +88,7 @@ Everyone is a wizard at Hogwarts, but some players secretly work for Voldemort. 
 | **Patronus** | A good card. |
 | **Dark Mark** | A bad card. |
 | **Lumos ☀ / Nox ☾** | Vote yes / vote no. |
-| **Unrest** | Counts failed votes in a row. |
-| **Chaos** | After 3 failed votes in a row, the top card is enacted by itself. |
+| **Chaos** | Counts failed votes in a row: Chaos → Chaos → Chaos → reveal and pass the top card. A successful vote sets it back to 0. |
 | **Horcrux** | A hidden object that protects Voldemort. There are 3, hidden in 6 places. See the table below. |
 | **Azkaban** | The wizard prison. If you go there, you are out of the game. |
 | **Act** | One of the 3 parts of the game. Each one is more dangerous. |
@@ -131,14 +130,14 @@ Everyone is a wizard at Hogwarts, but some players secretly work for Voldemort. 
 ## A round
 
 1. **Choose.** Dumbledore picks a player to be Harry. The last elected Harry can't be picked. The last elected Dumbledore can't be picked either, unless only 5 or fewer players are left.
-2. **Vote.** Everyone votes Lumos or Nox. A tie means no. If the vote fails, Unrest goes up by 1 and the next player becomes Dumbledore.
+2. **Vote.** Everyone votes Lumos or Nox. A tie means no. If the vote fails, Chaos goes up by 1 and the next player becomes Dumbledore.
 3. **Pick a decree.** Dumbledore draws 3 cards, secretly discards 1 and gives 2 to Harry. Harry enacts 1 of them.
 4. **See what happens.** After a **Patronus**, Dumbledore searches one place for a Horcrux. If one is there, it is destroyed. After a **Dark Mark**, Dumbledore may get a power.
 5. **Next round.** The next player becomes Dumbledore.
 
-A card enacted by chaos gives no search and no power.
+**Chaos → Chaos → Chaos → reveal and pass the top card.** Each failed vote is one step, and a successful vote starts again at 0. After the 3rd failed vote, the top card of the deck is put on the board without a vote. A card passed this way gives no search and no power.
 
-**Unrest** is shown by the Hogwarts crest. It cracks a little more each time Unrest goes up, and it breaks apart at 3: chaos. A successful vote sets Unrest back to 0.
+The Hogwarts crest shows it too: it cracks a little more at each step and breaks apart at the 3rd.
 
 **What is hidden where.** Only 3 of the 6 places have a Horcrux in each game.
 
@@ -210,7 +209,7 @@ Everyone sees which spell is cast and what it does, but no names. Only the caste
 - **A Quiet Night at Hogwarts:** nothing happens.
 - **Room of Requirement:** everyone gets a spell.
 - **Fiendfyre:** everyone loses a random spell.
-- **Dementors Arrive:** Unrest goes up by 1, but never above 2.
+- **Dementors Arrive:** Chaos goes up by 1, but never above 2.
 - **The Marauder's Map:** Dumbledore searches one place for a Horcrux.
 - **Silencio:** no spells this round.
 
@@ -234,7 +233,7 @@ No. Dumbledore has to **search** one place, and only 3 of the 6 places hide a Ho
 No. They and Voldemort know where the Horcruxes are, so as Dumbledore they can search an empty place. But finding nothing every time looks suspicious, and when all 3 empty places are used up, the next search destroys a Horcrux.
 
 **Who can send a player to Azkaban?**  
-The Dumbledore of the round in which the **4th** or **5th Dark Mark** is enacted, good or bad. It is not a Death Eater power. If chaos enacts the card, nobody is sent.
+The Dumbledore of the round in which the **4th** or **5th Dark Mark** is enacted, good or bad. It is not a Death Eater power. If the card is passed by Chaos, nobody is sent.
 
 **How does the Order send Voldemort to Azkaban?**  
 A good Dumbledore with that power picks the player they think is Voldemort. If all 3 Horcruxes are destroyed, the Order wins. If not, the spell bounces back, but everyone learns who Voldemort is.
@@ -272,7 +271,7 @@ When you turn over your role card, the game also tells you how your team wins, y
 
 - `server.py`: web server. It serves the pages, streams live updates to phones, and accepts actions.
 - `game.py`: the rules engine. All game logic and hidden information live on the server.
-- `public/`: phone app (`index.html`, `app.js`), shared board (`board.html`, `board.js`), animations (`fx.js`, `common.js`), the Horcrux and unrest scenes (`scenes.js`, `scenes.css`), the moving Hogwarts backdrop (`world.js`), the home screen magic (`home.js`, `home.css`), the room's QR code map (`invite.js`, `invite.css`), sounds made in code (`sound.js`), the magical game table (`table.js`, `board.css`) and styles (`style.css`, `hogwarts.css`, `mobile.css` for phones and tablets, `wide.css` for computers). Devices set to reduce motion get a calmer version.
+- `public/`: phone app (`index.html`, `app.js`), shared board (`board.html`, `board.js`), animations (`fx.js`, `common.js`), the Horcrux and chaos scenes (`scenes.js`, `scenes.css`), the moving Hogwarts backdrop (`world.js`), the home screen magic (`home.js`, `home.css`), the room's QR code map (`invite.js`, `invite.css`), sounds made in code (`sound.js`), the magical game table (`table.js`, `board.css`) and styles (`style.css`, `hogwarts.css`, `mobile.css` for phones and tablets, `wide.css` for computers). Devices set to reduce motion get a calmer version.
 - `public/rules.js`, `rules.css`: the rule book in the game. If you change a rule, change it there and in this file.
 - `bot_players.py`: the computer players. The host adds them with the dial in the lobby (`dial.js`, `dial.css`). A bot only sees what a person in its place would see.
 - `docs/`: the pictures and animations in this file. The game doesn't need them.
@@ -285,4 +284,6 @@ When you turn over your role card, the game also tells you how your team wins, y
 
 This covers the original code, artwork, sounds and texts of this project. Please ask before copying, changing or publishing them.
 
-Harry Potter names and characters belong to their owners. Unofficial fan project. Not affiliated with or endorsed by J.K. Rowling or Warner Bros.
+The core idea of this game is based on the board game [Secret Hitler](https://www.secrethitler.com) by Mike Boxleiter, Tommy Maranges and Max Temkin.
+
+Harry Potter names and characters belong to their owners. Unofficial fan project. Not affiliated with or endorsed by J.K. Rowling, Warner Bros. or the makers of Secret Hitler.

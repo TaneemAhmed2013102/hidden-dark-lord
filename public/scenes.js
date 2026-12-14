@@ -96,9 +96,9 @@ function sceneUnrest(level) {
     Sound.scene('unrest', { level });
     scene.classList.add('unrest', 'l' + Math.min(level, 3));
     scene.innerHTML = `<div class="un-crest">${chaos ? `<div class="un-half a">${crest}</div><div class="un-half b">${crest}</div>` : crest}</div>
-      <div class="un-flames" role="img" aria-label="Unrest ${level} of 3">${[1, 2, 3].map(i => `<i class="${i < level ? 'on' : i === level ? 'on now' : ''}">🔥</i>`).join('')}</div>
-      <div class="cine-title bad ${chaos ? 'big' : ''}" style="--d:.9s">${['Unrest grows', 'The castle trembles', 'Chaos!'][Math.min(level, 3) - 1]}</div>
-      <div class="cine-sub" style="--d:1.3s">${['Two more failed votes and <b>chaos</b> breaks out.', 'One more failed vote and <b>chaos</b> breaks out.', 'Unrest has reached 3. The top decree enacts itself.'][Math.min(level, 3) - 1]}</div>
+      <div class="un-flames" role="img" aria-label="Chaos ${level} of 3">${[1, 2, 3].map(i => `<i class="${i < level ? 'on' : i === level ? 'on now' : ''}">🔥</i>`).join('')}</div>
+      <div class="cine-title bad ${chaos ? 'big' : ''}" style="--d:.9s">${['Chaos 1 of 3', 'Chaos 2 of 3', 'Chaos!'][Math.min(level, 3) - 1]}</div>
+      <div class="cine-sub" style="--d:1.3s">${['After 2 more failed votes, the top card is revealed and passed.', 'After 1 more failed vote, the top card is revealed and passed.', '3 failed votes in a row. The top card is revealed and passed.'][Math.min(level, 3) - 1]}</div>
       <div class="wash" style="--c:rgba(190, 30, 50, ${.25 + level * .15});--d:.6s"></div>`;
     later(scene, 650, () => {
       const [x, y] = FX.at(scene.querySelector('.un-crest'));

@@ -1,4 +1,4 @@
-/* scenes.js: a Horcrux is destroyed, and unrest. The object appears at 2.1 s and is struck at 3.3 s. */
+/* scenes.js: a Horcrux is destroyed, and chaos grows. The object appears at 2.1 s and is struck at 3.3 s. */
 .hx-stage { position: relative; display: grid; place-items: center; z-index: 1; } .hx-stage > * { grid-area: 1 / 1; }
 .hx { width: min(66vw, 38vh, 330px); height: auto; aspect-ratio: 1; overflow: visible; filter: drop-shadow(0 0 22px rgba(99, 224, 143, .65)); animation: hxIn .8s 2.1s cubic-bezier(.2, 1.4, .4, 1) both; } @keyframes hxIn { from { transform: scale(.2); opacity: 0; } }
 .hx g, .hx path, .hx circle, .hx ellipse { transform-box: fill-box; transform-origin: center; }
@@ -40,17 +40,17 @@
 /* a drawn line needs its length on the six new maps */
 .mapsheet .ink { stroke-dashoffset: 0; }
 
-/* unrest */
+/* chaos grows */
 .un-crest { position: relative; width: min(46vw, 30vh, 250px); aspect-ratio: 100 / 116; z-index: 1; animation: unShake .12s .6s 7 linear alternate; } .un-crest svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 18px rgba(255, 90, 80, .45)); } .un-crest .sigil { vertical-align: 0; }
 @keyframes unShake { from { transform: translate(-5px, 2px) rotate(-1.6deg); } to { transform: translate(5px, -2px) rotate(1.6deg); } } .l1 .un-crest { animation-iteration-count: 3; }
 .un-cracks path { fill: none; stroke: #0b0612; stroke-width: 4.6; stroke-linejoin: round; } .un-cracks .hot { stroke: #ff6b4a; stroke-width: 1.5; animation: unHot 1s infinite alternate; } @keyframes unHot { to { stroke: #ffd04a; } } .un-cracks .new { stroke-dasharray: 1; stroke-dashoffset: 1; animation: castThread .7s .6s cubic-bezier(.3, 0, .2, 1) forwards; }
 .un-half { position: absolute; inset: 0; } .un-half.a { clip-path: polygon(-40% -20%, 52% -20%, 46% 12%, 56% 22%, 48% 35%, 55% 43%, 42% 53%, 50% 66%, 38% 79%, 46% 88%, 40% 130%, -40% 130%); animation: unA 2.3s 1.15s cubic-bezier(.3, .4, .6, 1) both; } .un-half.b { clip-path: polygon(140% -20%, 52% -20%, 46% 12%, 56% 22%, 48% 35%, 55% 43%, 42% 53%, 50% 66%, 38% 79%, 46% 88%, 40% 130%, 140% 130%); animation: unB 2.3s 1.15s cubic-bezier(.3, .4, .6, 1) both; }
 @keyframes unA { 35% { transform: translate(-16%, 0) rotate(-9deg); } 100% { transform: translate(-46%, 34%) rotate(-38deg); opacity: .2; } } @keyframes unB { 35% { transform: translate(16%, 0) rotate(9deg); } 100% { transform: translate(46%, 34%) rotate(38deg); opacity: .2; } }
 .un-flames { display: flex; gap: 14px; z-index: 1; } .un-flames i { font-style: normal; font-size: clamp(1.5rem, 5vh, 2.4rem); line-height: 1.2; filter: grayscale(1) brightness(.45); opacity: .6; } .un-flames .on { filter: drop-shadow(0 0 10px #ff6b3a); opacity: 1; } .un-flames .now { animation: unFlame .8s .7s cubic-bezier(.2, 1.8, .4, 1) both; } @keyframes unFlame { from { transform: scale(0); opacity: 0; } 50% { transform: scale(2); } }
-/* the Unrest dots on the tracks keep smouldering */
-.pip.on { animation: pipGlow 1.5s ease-in-out infinite alternate; } @keyframes pipGlow { to { transform: scale(1.35); box-shadow: 0 0 12px 3px #ff5a3c; background: #ff7a4a; } }
+/* the lit Chaos steps on the tracks keep smouldering */
+.chaos-steps .on { animation: stepGlow 1.5s ease-in-out infinite alternate; } @keyframes stepGlow { to { box-shadow: 0 0 10px 2px #ff5a3c; background: #c23a35; } }
 @media (max-height: 520px) { .scene .mapwrap { width: 59vh; } .maploc span { font-size: 30px; } .maploc { font-size: .62rem; } .hx { width: 43vh; } .hx-end { padding: 1px 14px; } .un-crest { width: 34vh; } .un-flames i { font-size: 1.2rem; } }
-@media (prefers-reduced-motion: reduce) { .un-crest, .pip.on, .un-cracks .hot { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .un-crest, .chaos-steps .on, .un-cracks .hot { animation: none; } }
 
 /* Dumbledore and Harry explained (sceneJobs) */
 .jobs { gap: clamp(6px, 1.6vh, 16px); background: radial-gradient(ellipse at 50% 40%, rgba(28, 20, 62, .96), rgba(5, 3, 12, .97)); } .jobs h2 { margin: 0; font-family: var(--title); color: var(--gold); font-size: clamp(1.15rem, min(5.4vw, 5vh), 2.2rem); }

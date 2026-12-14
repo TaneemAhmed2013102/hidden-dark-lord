@@ -15,7 +15,7 @@
 .table-map .track { padding: .25em .5em .5em; border-radius: .6em; margin-bottom: .4em; } .table-map .ward-track { background: rgba(28, 74, 112, .86); } .table-map .curse-track { background: rgba(8, 44, 25, .9); }
 .table-map .track-label, .table-map .track-label em { color: #f4ead0; font-size: .85em; } .table-map .slots { margin: 0; }
 .table-map .slot { font-size: 1.9em; aspect-ratio: 1.15; } .table-map .slot:not(.on) { background: rgba(0, 0, 0, .28); border-color: rgba(255, 240, 200, .35); color: #f4ead0; }
-.table-map .track-meta, .table-map .hint { color: #3a2010; font-size: .85em; margin: .2em 0 0 !important; } .table-map .track-meta * { color: inherit; } .table-map .pip.on { background: #8f1d1d; } .table-map .pip { border-color: #3a2010; }
+.table-map .track-meta, .table-map .hint { color: #3a2010; font-size: .85em; margin: .2em 0 0 !important; } .table-map .track-meta * { color: inherit; } .table-map .chaos-steps { margin: .3em 0; font-size: .72em; color: #3a2010; } .table-map .chaos-steps li::before { color: #3a2010; } .table-map .chaos-steps .on { background: #8f1d1d; border-color: #8f1d1d; color: #fff; }
 .table-map .warning { color: #8f1010; font-weight: 700; font-size: .85em; margin: .2em 0 0; }
 .table-map .locations { gap: .4em; } .table-map .loc { padding: .4em .2em; background: rgba(255, 248, 222, .38); border-color: rgba(96, 52, 16, .5); color: #2e1a0c; opacity: 1; }
 .table-map .loc-icon { font-size: 1.5em; } .table-map .loc-name { font-size: .72em; color: #2e1a0c; } .table-map .loc-state { font-size: .72em; color: #5a3717; }
@@ -127,3 +127,6 @@
 
 /* While wizards gather, the list reaches the bottom corners, so these two buttons move to the top. */
 body:has(.board-lobby) :is(#rulesbtn, #homebtn) { bottom: auto; top: max(12px, env(safe-area-inset-top)); }
+
+/* a low screen: flatter cards, so the news keeps its lines */
+@media (min-width: 901px) and (max-height: 800px) { .table-map .slot { aspect-ratio: 1.4; } }

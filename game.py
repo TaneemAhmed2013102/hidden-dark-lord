@@ -60,7 +60,7 @@ EVENTS = {
     "calm": {"name": "A Quiet Night at Hogwarts", "text": "The castle sleeps. Nothing happens… for now."},
     "surge": {"name": "Room of Requirement", "text": "A secret room opens for training. Every wizard gains a spell."},
     "fire": {"name": "Fiendfyre", "text": "Cursed fire spreads through the castle. Every wizard loses a random spell."},
-    "spirits": {"name": "Dementors Arrive", "text": "Fear fills the castle. The Unrest counter goes up by one."},
+    "spirits": {"name": "Dementors Arrive", "text": "Fear fills the castle. Chaos goes up by one."},
     "moon": {"name": "The Marauder's Map", "text": "The map shows the way. Dumbledore searches one location for a Horcrux."},
     "silence": {"name": "Silencio", "text": "Everyone falls silent. No spells may be cast this round."},
 }
@@ -543,7 +543,7 @@ class Game:
             g["tracker"] += 1
             self.add_fx("unrest", level=g["tracker"])
             if g["tracker"] >= 3:
-                self.add_log("Three governments have failed. Chaos! The top decree is enacted.", "bad")
+                self.add_log("Three votes failed in a row. Chaos! The top card is revealed and passed.", "bad")
                 self.ensure_deck()
                 card = g["deck"].pop(0)
                 self.enact(card, chaos=True)

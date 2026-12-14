@@ -39,7 +39,7 @@
 /* room for a big result: the two tracks share one row and the Horcrux map steps aside */
 @media (min-width: 901px) {
   .table-map.roomy .table-cols:not(.low) { grid-template-columns: minmax(0, 1fr); } .table-map.roomy #locs, .table-map.roomy #tracks > .hint { display: none; }
-  .table-map.roomy .tracks { display: grid; grid-template-columns: 5fr 6fr; gap: 0 .8em; } .table-map.roomy .track-meta, .table-map.roomy .warning { grid-column: 1 / -1; } .table-map.roomy .slot { font-size: 1.5em; }
+  .table-map.roomy .tracks { display: grid; grid-template-columns: 5fr 6fr; gap: 0 .8em; } .table-map.roomy :is(.track-meta, .chaos-steps), .table-map.roomy .warning { grid-column: 1 / -1; } .table-map.roomy .slot { font-size: 1.5em; }
   .roomy .res { grid-template-columns: minmax(0, 18em) minmax(0, 1fr); } .roomy .res-icon { font-size: 10em; } .roomy .res-halo { width: 15em; height: 15em; } .roomy .res-rays { width: 40em; height: 40em; margin: -20em; } .roomy .res-title { font-size: 4.2em; } .roomy .res-text { font-size: 1.75em; } .roomy .res-kicker { font-size: 1.15em; } .roomy .res-ballots { font-size: 1.15em; }
   .roomy .res + .res-event b { font-size: 1.7em; } .roomy .res-event span { font-size: 1.2em; }
   #result.on:has(.res + .res-event) .res { grid-template-columns: minmax(0, 13em) minmax(0, 1fr); } #result.on:has(.res + .res-event) .res-title { font-size: 3.2em; } #result.on:has(.res + .res-event) .res-icon { font-size: 7.5em; }

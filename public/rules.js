@@ -27,8 +27,7 @@ const Rules = (() => {
       ['Patronus', 'A good card.'],
       ['Dark Mark', 'A bad card.'],
       ['Lumos / Nox', 'Vote yes / vote no.'],
-      ['Unrest', 'Counts failed votes in a row.'],
-      ['Chaos', 'After 3 failed votes in a row, the top card is enacted by itself.'],
+      ['Chaos', 'Counts failed votes in a row: Chaos → Chaos → Chaos → reveal and pass the top card. A successful vote sets it back to 0.'],
       ['Horcrux', 'A hidden object that protects Voldemort. There are 3, hidden in 6 places.'],
       ['Azkaban', 'The wizard prison. If you go there, you are out of the game.'],
       ['Act', 'One of the 3 parts of the game. Each one is more dangerous.'],
@@ -49,11 +48,11 @@ const Rules = (() => {
       [[5, 1, 1, 'none', 3], [6, 1, 1, '1 of each', 1], [7, 1, 1, '1 of each', 2], [8, 1, 2, '1 of each', 2], [9, 1, 2, '1 of each', 3], [10, 1, 3, '1 of each', 3]], { row: n })],
     ['round', 'A round', `<ol>
       <li><b>Choose.</b> Dumbledore picks a player to be Harry. The last elected Harry can't be picked. The last elected Dumbledore can't be picked either, unless only 5 or fewer players are left.</li>
-      <li><b>Vote.</b> Everyone votes Lumos or Nox. A tie means no. If the vote fails, Unrest goes up by 1 and the next player becomes Dumbledore.</li>
+      <li><b>Vote.</b> Everyone votes Lumos or Nox. A tie means no. If the vote fails, Chaos goes up by 1 and the next player becomes Dumbledore.</li>
       <li><b>Pick a decree.</b> Dumbledore draws 3 cards, secretly discards 1 and gives 2 to Harry. Harry enacts 1 of them.</li>
       <li><b>See what happens.</b> After a <b>Patronus</b>, Dumbledore searches one place for a Horcrux. If one is there, it is destroyed. After a <b>Dark Mark</b>, Dumbledore may get a power.</li>
       <li><b>Next round.</b> The next player becomes Dumbledore.</li></ol>
-      <p>A card enacted by chaos gives no search and no power.</p>
+      <p><b>Chaos → Chaos → Chaos → reveal and pass the top card.</b> Each failed vote is one step, and a successful vote starts again at 0. After the 3rd failed vote, the top card of the deck is put on the board without a vote. A card passed this way gives no search and no power.</p>
       <h4>Cards in the deck</h4>` + table(['Players', 'Patronuses', 'Dark Marks'], [[5, 6, 11], [6, 7, 10], [7, 6, 10], [8, 9, 12], [9, 8, 12], [10, 8, 9]], { row: n })
       + '<p>The deck is different for each group size, so both teams have about the same chance to win. After that, only your playing decides.</p>'],
     ['powers', 'Powers', '<p>Some Dark Marks give Dumbledore a power, which must be used right away.</p>' + cards([
@@ -79,7 +78,7 @@ const Rules = (() => {
       ['A Quiet Night at Hogwarts', 'Nothing happens.'],
       ['Room of Requirement', 'Everyone gets a spell.'],
       ['Fiendfyre', 'Everyone loses a random spell.'],
-      ['Dementors Arrive', 'Unrest goes up by 1, but never above 2.'],
+      ['Dementors Arrive', 'Chaos goes up by 1, but never above 2.'],
       ['The Marauder\'s Map', 'Dumbledore searches one place for a Horcrux.'],
       ['Silencio', 'No spells this round.'],
     ]) + `<h4>Wizard Duel</h4><p>In Act III, a player being sent to Azkaban can challenge Dumbledore to a duel, once per game. Both secretly pick a spell, and the loser faces Azkaban. If both pick the same spell, they go again.</p>
@@ -89,7 +88,7 @@ const Rules = (() => {
       ['What if Voldemort becomes Harry early?', 'With fewer than 3 Dark Marks on the board, nothing special happens. With 3 or more, the Death Eaters win at once.'],
       ['Does Dumbledore have to destroy a Horcrux after a Patronus?', 'No. Dumbledore has to <b>search</b> one place, and only 3 of the 6 places hide a Horcrux. If the place is empty, nothing is destroyed.'],
       ['Isn\'t that search unfair to the Death Eaters?', 'No. They and Voldemort know where the Horcruxes are, so as Dumbledore they can search an empty place. But finding nothing every time looks suspicious, and when all 3 empty places are used up, the next search destroys a Horcrux.'],
-      ['Who can send a player to Azkaban?', 'The Dumbledore of the round in which the <b>4th</b> or <b>5th Dark Mark</b> is enacted, good or bad. It is not a Death Eater power. If chaos enacts the card, nobody is sent.'],
+      ['Who can send a player to Azkaban?', 'The Dumbledore of the round in which the <b>4th</b> or <b>5th Dark Mark</b> is enacted, good or bad. It is not a Death Eater power. If the card is passed by Chaos, nobody is sent.'],
       ['How does the Order send Voldemort to Azkaban?', 'A good Dumbledore with that power picks the player they think is Voldemort. If all 3 Horcruxes are destroyed, the Order wins. If not, the spell bounces back, but everyone learns who Voldemort is.'],
       ['Can a player escape Azkaban?', 'Yes: with Protego, by winning a Wizard Duel in Act III, or if Lupin saves them. Lupin can do this once per game, but not for themselves.'],
       ['Snape is a double agent. When does Snape win?', 'Only with the Order. Snape is always on the good team.'],
@@ -113,7 +112,7 @@ const Rules = (() => {
     box.innerHTML = `<div class="rules-head"><div class="rules-title"><h2>📜 Rules of the Game</h2>${first ? '' : '<button type="button" class="rules-close" aria-label="Close the rules">✕</button>'}</div>
         <nav aria-label="Chapters">${all.map(([id, name]) => `<button type="button" data-go="${id}">${name}</button>`).join('')}</nav></div>
       <div class="rules-page" tabindex="0">${all.map(([id, name, html]) => `<section data-ch="${id}"><h3>${name}</h3>${html}</section>`).join('')}
-        <footer>© 2026 Taneem Ahmed. All rights reserved.<br>Unofficial fan project. Not affiliated with or endorsed by J.K. Rowling or Warner Bros.</footer></div>
+        <footer>© 2026 Taneem Ahmed. All rights reserved.<br>The core idea of this game is based on the board game Secret Hitler.<br>Unofficial fan project. Not affiliated with or endorsed by J.K. Rowling, Warner Bros. or the makers of Secret Hitler.</footer></div>
       ${first ? '<div class="rules-ok"><p>New here? Read how the game works. You can open the rules again at any time with 📜.</p><button type="button" class="btn">✓ I understood</button></div>' : ''}`;
     document.body.append(box);
     const page = box.querySelector('.rules-page'), tabs = [...box.querySelectorAll('[data-go]')], parts = [...box.querySelectorAll('section')];
