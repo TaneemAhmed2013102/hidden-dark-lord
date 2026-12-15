@@ -53,7 +53,7 @@ The Spellbook, a spell that everyone sees, and the rule book.
    ```
    No installs are needed; it uses only Python's standard library.
 2. The terminal prints an address such as `http://192.168.x.x:8000`. Everyone on the **same Wi-Fi** opens it on their phone.
-3. One player taps **Create a New Room** and the others join with the 4-letter code.
+3. One player taps **Create a New Room** and the others join with the 4-letter code. In the waiting room, **📤 Share room** sends a link with the code to friends, for example by chat. On a phone it opens the share menu; elsewhere it copies the link.
 4. Optional: open `http://192.168.x.x:8000/board` on a laptop or TV, enter the code, and put it where everyone can see it.
 5. Not enough people? The host turns the **bot dial** in the lobby to fill empty places with computer players. A friend who joins a full room takes a bot's place.
 6. The host taps **Begin the Term**.
@@ -65,6 +65,20 @@ Anyone can quit a running game with the **⏻** button at the top. A bot takes t
 Press `Ctrl+C` in the terminal to stop the server.
 
 Settings (environment variables): `PORT=9000`, `MIN_PLAYERS=3` (for testing with fewer people), and `SPEED=0.5` (shortens the pauses between phases).
+
+## Playing online, from different places
+
+Put the game on [Render](https://render.com) as a website. Then everyone plays from anywhere, with no shared Wi-Fi, and your computer can stay off.
+
+1. Sign in to Render with your GitHub account.
+2. Choose **New → Blueprint** and pick this repository. Render reads `render.yaml` and sets everything up.
+3. Click **Apply**. After a few minutes the game is at an address like `https://hidden-dark-lord.onrender.com`.
+4. Share that address. The QR code and room links in the game use it by themselves.
+
+Good to know:
+- On the free plan the site sleeps when nobody uses it. The first visit after that takes about a minute.
+- Rooms are kept only in the server's memory. Restarting the site, or a new version going live, ends the games being played.
+- Every push to GitHub puts a new version online. Push when nobody is playing.
 
 # Rules
 

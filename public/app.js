@@ -222,7 +222,7 @@ function renderLobby(s) {
   const me = s.me, isHost = me.isHost;
   const base = lanUrl || location.origin;
   const n = s.players.length;
-  patch(document.getElementById('lobby-top'), `<div class="room-code burnt"><small>ROOM CODE</small><b>${esc(s.code)}</b></div><p class="map-tip">Friends can scan the map or type this code.<br>Tap the map to make it bigger.</p>`);
+  patch(document.getElementById('lobby-top'), `<div class="room-code burnt"><small>ROOM CODE</small><b>${esc(s.code)}</b></div><p class="map-tip">Friends can scan the map or type this code.<br>Tap the map to make it bigger.</p><button class="btn ghost share-room" data-do="share">📤 Share room</button>`);
   const map = document.getElementById('lobby-map');  // kept apart so a new player does not redraw it
   Invite.mount(map, `${base}/?room=${s.code}`);
   if (S.gathered && n > S.gathered) Invite.greet(map);
@@ -249,6 +249,25 @@ function renderLobby(s) {
       Show the shared board on a laptop or TV: <code>${esc(base)}/board?room=${esc(s.code)}</code></p>`);
   if (isHost && s.players[0].bot !== undefined) BotDial.mount(document.getElementById('bot-slot'), bots, 10 - (n - bots), count => act({ type: 'bots', count }));
   });
+}
+
+/* Send the room to a friend: the phone's share menu, or else the link is copied. The link fills in the room code. */
+async function shareRoom(s) {
+  const url = `${lanUrl || location.origin}/?room=${s.code}`, text = `Join my game of The Hidden Dark Lord! Room code: ${s.code}`;
+  if (navigator.share) {
+    try { await navigator.share({ title: 'The Hidden Dark Lord', text, url }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }  // closed on purpose; anything else falls back to copying
+  }
+  let copied = false;
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); copied = true; } catch { /* not allowed here: try the old way */ }
+  if (!copied) {
+    const box = Object.assign(document.createElement('textarea'), { value: `${text}\n${url}` });
+    box.style.cssText = 'position:fixed;opacity:0';
+    document.body.append(box); box.select();
+    try { copied = document.execCommand('copy'); } catch { /* still not allowed */ }
+    box.remove();
+  }
+  toast(copied ? '📋 Link copied. Paste it to your friends.' : `Send your friends this link: ${url}`);
 }
 
 /* -------------------------------------------------------------- roles */
@@ -759,6 +778,7 @@ $screen.addEventListener('click', e => {
       break;
     }
     case 'sonorus': act({ type: 'spell', spell: 'silver' }); break;
+    case 'share': shareRoom(s); break;
     case 'discard': act({ type: 'discard', index: S.sel }); break;
     case 'enact': act({ type: 'enact', index: S.sel }); break;
     case 'search': act({ type: 'search', location: S.sel }); break;
