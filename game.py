@@ -1003,9 +1003,11 @@ class Game:
                     d["round"] += 1
                     d["last"] = None
                     self.set_phase("duel")
+                elif winner == d["b"]:
+                    # The order fails, but Dumbledore keeps their place: the power was theirs to use.
+                    self.resolve(f"{self.name(winner)} wins the duel and is safe. Nobody goes to Azkaban.", "power")
                 else:
-                    loser = d["b"] if winner == d["a"] else d["a"]
-                    self.banish_victim(loser)
+                    self.banish_victim(d["b"])
             self.wait(T_DUEL_WIN if winner else T_DUEL, after)
 
     def _a_heal(self, p, a):

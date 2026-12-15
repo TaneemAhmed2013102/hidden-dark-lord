@@ -296,6 +296,32 @@ def one_spell_per_round():
     assert not any(g.view(p.id)["me"]["hasCast"] for p in g.players)
 
 
+def duels():
+    """The duel decides only the challenged player's fate: Dumbledore never goes to Azkaban for losing."""
+    from game import BEATS
+    for dumbledore_wins in (True, False):
+        queue = []
+        g = Game("DUEL", schedule=lambda fn, s: queue.append(fn), rng=random.Random(3))
+        for i in range(8):
+            g.add_player(f"P{i}")
+        g.action(g.host_id, {"type": "start"})
+        hm, target = g.players[0], next(p for p in g.players[1:] if p.role not in ("darklord", "healer"))
+        g.g.update(hm=hm.id, act=3, reaction={"kind": "banish", "actor": hm.id, "target": target.id})
+        target.spells = []
+        g.phase = "reaction"
+        g.action(target.id, {"type": "react", "choice": "duel"})
+        strong, weak = next((a, b) for a, b in BEATS.items())
+        g.action(hm.id, {"type": "duelPick", "element": strong if dumbledore_wins else weak})
+        g.action(target.id, {"type": "duelPick", "element": weak if dumbledore_wins else strong})
+        while queue and g.phase in ("duelResult", "fate"):
+            queue.pop(0)()
+            lupin = g.role_holder("healer")
+            if g.phase == "fate" and g.g["fate"]["healer_can"] and not g.g["fate"]["decided"]:
+                g.action(lupin.id, {"type": "heal", "save": False})
+        assert hm.alive, "Dumbledore went to Azkaban after a duel"
+        assert target.alive != dumbledore_wins, g.phase
+
+
 def snape_hints(games=300):
     """Snape sees two 'maybe' names: one Death Eater and one who stays good (never Voldemort or Pettigrew), and nobody else sees them."""
     first = 0
@@ -440,6 +466,7 @@ def main():
     host_restart()
     public_spells()
     one_spell_per_round()
+    duels()
     snape_hints()
     bot_lobby()
     bot_games()

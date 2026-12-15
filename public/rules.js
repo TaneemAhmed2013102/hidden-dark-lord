@@ -81,7 +81,7 @@ const Rules = (() => {
       ['Dementors Arrive', 'Chaos goes up by 1, but never above 2.'],
       ['The Marauder\'s Map', 'Dumbledore searches one place for a Horcrux.'],
       ['Silencio', 'No spells this round.'],
-    ]) + `<h4>Wizard Duel</h4><p>In Act III, a player being sent to Azkaban can challenge Dumbledore to a duel, once per game. Both secretly pick a spell, and the loser faces Azkaban. If both pick the same spell, they go again.</p>
+    ]) + `<h4>Wizard Duel</h4><p>In Act III, a player being sent to Azkaban can challenge Dumbledore to a duel, once per game. Both secretly pick a spell. If both pick the same spell, they go again.</p><ul><li><b>Dumbledore wins:</b> the player goes to Azkaban.</li><li><b>The player wins:</b> the player is safe. Dumbledore stays in the game too, so nobody goes to Azkaban.</li></ul><p>Who beats whom:</p>
       <ul><li>🔥 <b>Incendio</b> (fire) beats Devil's Snare.</li><li>🌿 <b>Devil's Snare</b> (plant) beats Aguamenti.</li><li>💧 <b>Aguamenti</b> (water) beats Incendio.</li></ul>`],
     ['faq', 'Questions', answers([
       ['Is Dumbledore always good? Is Harry?', 'No. They are only jobs for one round, and anybody can get them. A Death Eater can be Dumbledore, and Voldemort can be Harry.'],
@@ -91,6 +91,7 @@ const Rules = (() => {
       ['Who can send a player to Azkaban?', 'The Dumbledore of the round in which the <b>4th</b> or <b>5th Dark Mark</b> is enacted, good or bad. It is not a Death Eater power. If the card is passed by Chaos, nobody is sent.'],
       ['How does the Order send Voldemort to Azkaban?', 'A good Dumbledore with that power picks the player they think is Voldemort. If all 3 Horcruxes are destroyed, the Order wins. If not, the spell bounces back, but everyone learns who Voldemort is.'],
       ['Can a player escape Azkaban?', 'Yes: with Protego, by winning a Wizard Duel in Act III, or if Lupin saves them. Lupin can do this once per game, but not for themselves.'],
+      ['If Dumbledore loses a Wizard Duel, does Dumbledore go to Azkaban?', 'No. The order just fails: the challenged player is safe, and Dumbledore stays in the game.'],
       ['Snape is a double agent. When does Snape win?', 'Only with the Order. Snape is always on the good team.'],
       ['Does Snape know who is a Death Eater?', 'Not for sure. Snape sees two names marked "maybe a Death Eater". One really is. The other is a good player, never Voldemort or Pettigrew. Snape has to find out which is which.'],
       ['Do the Death Eaters and Voldemort know each other?', 'Death Eaters always know Voldemort and each other, so they can help and protect Voldemort. Voldemort knows the Death Eater only with 5–6 players. In bigger games Voldemort has to guess who is helping.'],

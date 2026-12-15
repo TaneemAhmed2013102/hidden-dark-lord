@@ -213,7 +213,11 @@ Everyone sees which spell is cast and what it does, but no names. Only the caste
 - **The Marauder's Map:** Dumbledore searches one place for a Horcrux.
 - **Silencio:** no spells this round.
 
-**Wizard Duel:** in Act III, a player being sent to Azkaban can challenge Dumbledore to a duel, once per game. Both secretly pick a spell, and the loser faces Azkaban. If both pick the same spell, they go again.
+**Wizard Duel:** in Act III, a player being sent to Azkaban can challenge Dumbledore to a duel, once per game. Both secretly pick a spell. If both pick the same spell, they go again.
+- **Dumbledore wins:** the player goes to Azkaban.
+- **The player wins:** the player is safe. Dumbledore stays in the game too, so nobody goes to Azkaban.
+
+Who beats whom:
 - 🔥 **Incendio** (fire) beats Devil's Snare.
 - 🌿 **Devil's Snare** (plant) beats Aguamenti.
 - 💧 **Aguamenti** (water) beats Incendio.
@@ -240,6 +244,9 @@ A good Dumbledore with that power picks the player they think is Voldemort. If a
 
 **Can a player escape Azkaban?**  
 Yes: with Protego, by winning a Wizard Duel in Act III, or if Lupin saves them. Lupin can do this once per game, but not for themselves.
+
+**If Dumbledore loses a Wizard Duel, does Dumbledore go to Azkaban?**  
+No. The order just fails: the challenged player is safe, and Dumbledore stays in the game.
 
 **Snape is a double agent. When does Snape win?**  
 Only with the Order. Snape is always on the good team.

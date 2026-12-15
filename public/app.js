@@ -543,7 +543,7 @@ function actionHTML(s) {
       return `<div class="panel"><div class="prompt">${esc(pname(s, g.reaction.actor))} ${what}!</div>
         <div class="spells">
           ${opts.includes('shield') ? `<button class="spell castable" data-do="react" data-choice="shield"><span class="icon">🛡️</span><span><b>Cast Protego</b><small>Block it completely (uses your shield).</small></span></button>` : ''}
-          ${opts.includes('duel') ? `<button class="spell castable" data-do="react" data-choice="duel"><span class="icon">⚡</span><span><b>Challenge to a Duel</b><small>Win and Dumbledore goes to Azkaban instead. Once per game.</small></span></button>` : ''}
+          ${opts.includes('duel') ? `<button class="spell castable" data-do="react" data-choice="duel"><span class="icon">⚡</span><span><b>Challenge to a Duel</b><small>Win and you stay safe. Once per game.</small></span></button>` : ''}
           <button class="spell" data-do="react" data-choice="accept"><span class="icon">🙇</span><span><b>Accept your fate</b><small>${g.reaction.kind === 'truth' ? 'Let Dumbledore see which team you are on.' : 'Go to Azkaban.'}</small></span></button>
         </div>${me.hasCast && me.spells.includes('shield') ? '<p class="spell-why">You have already cast a spell this round, so you cannot use Protego now.</p>' : ''}</div>`;
     }
