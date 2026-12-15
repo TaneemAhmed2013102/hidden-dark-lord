@@ -657,8 +657,8 @@ function paintBook() {
 }
 
 function learnSpells(s) {
-  const all = Object.values(s.spellInfo);
-  all.forEach((info, i) => sceneSpell(info, `Spell ${i + 1} of ${all.length}`));
+  const all = [...Object.values(s.spellInfo), 'duel'];  // the duel comes last: a fight, not a spell card
+  all.forEach((info, i) => sceneSpell(info, `${info === 'duel' ? 'In Act III' : 'Spell'} · ${i + 1} of ${all.length}`));
 }
 
 /* One spell, opened from the Spellbook. The button below the card follows the game while it is open. */

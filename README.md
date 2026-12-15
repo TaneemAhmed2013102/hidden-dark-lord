@@ -234,7 +234,7 @@ Everyone sees which spell is cast and what it does, but no names. Only the caste
 Who beats whom:
 - 🔥 **Incendio** (fire) beats Devil's Snare.
 - 🌿 **Devil's Snare** (plant) beats Aguamenti.
-- 💧 **Aguamenti** (water) beats Incendio.
+- 🌊 **Aguamenti** (water) beats Incendio.
 
 ## Questions
 

@@ -82,7 +82,7 @@ const Rules = (() => {
       ['The Marauder\'s Map', 'Dumbledore searches one place for a Horcrux.'],
       ['Silencio', 'No spells this round.'],
     ]) + `<h4>Wizard Duel</h4><p>In Act III, a player being sent to Azkaban can challenge Dumbledore to a duel, once per game. Both secretly pick a spell. If both pick the same spell, they go again.</p><ul><li><b>Dumbledore wins:</b> the player goes to Azkaban.</li><li><b>The player wins:</b> the player is safe. Dumbledore stays in the game too, so nobody goes to Azkaban.</li></ul><p>Who beats whom:</p>
-      <ul><li>🔥 <b>Incendio</b> (fire) beats Devil's Snare.</li><li>🌿 <b>Devil's Snare</b> (plant) beats Aguamenti.</li><li>💧 <b>Aguamenti</b> (water) beats Incendio.</li></ul>`],
+      <ul><li>🔥 <b>Incendio</b> (fire) beats Devil's Snare.</li><li>🌿 <b>Devil's Snare</b> (plant) beats Aguamenti.</li><li>🌊 <b>Aguamenti</b> (water) beats Incendio.</li></ul>`],
     ['faq', 'Questions', answers([
       ['Is Dumbledore always good? Is Harry?', 'No. They are only jobs for one round, and anybody can get them. A Death Eater can be Dumbledore, and Voldemort can be Harry.'],
       ['What if Voldemort becomes Harry early?', 'With fewer than 3 Dark Marks on the board, nothing special happens. With 3 or more, the Death Eaters win at once.'],

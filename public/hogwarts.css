@@ -274,3 +274,7 @@ body[data-act="2"] .dementors { opacity: .62; } body[data-act="3"] .dementors { 
 
 /* offered at the vote to a player who holds Sonorus */
 .vote-tip { display: flex; align-items: center; gap: 10px; margin: 8px 0 12px; padding: 8px 10px 8px 12px; border: 1px solid #a47aff; border-radius: 12px; background: rgba(122, 82, 220, .22); text-align: left; font-size: .95rem; line-height: 1.2; } .vote-tip span { flex: 1; } .vote-tip b { color: var(--gold); } .vote-tip .btn { flex: none; min-height: 44px; padding: 0 14px; font-size: .9rem; white-space: nowrap; }
+
+/* the Wizard Duel card in Learn the spells */
+.duel-rules { margin: 2px 0; padding: 0; list-style: none; text-align: left; font-size: .95rem; line-height: 1.3; } .duel-rules li { margin: 3px 0; } .duel-front .ev-text { margin-bottom: 0; }
+@media (max-height: 520px) { .duel-front .spell-icon { display: none; } }

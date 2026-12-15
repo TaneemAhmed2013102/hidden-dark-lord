@@ -244,10 +244,20 @@ function spellFace(info, kicker) {
       ${info.when ? `<dl><dt>When</dt><dd>${esc(info.when)}</dd><dt>Where</dt><dd>${esc(info.where)}</dd></dl>` : ''}</div></div>`;
 }
 
+/* The Wizard Duel, as one more card after the spells: who may duel, who beats whom, and what winning means. */
+function duelFace(kicker) {
+  const E = ELEMENT, beat = (a, b) => `<li>${E[a].icon} <b>${E[a].name}</b> beats ${E[b].icon} ${E[b].name}</li>`;
+  return `<div class="ev-inner"><div class="ev-face ev-back"><div class="ev-star">⚡</div><span>A Duel</span></div>
+    <div class="ev-face ev-front spell-front duel-front"><div class="ev-kicker">${esc(kicker)}</div><div class="spell-icon">⚡</div><div class="ev-name">Wizard Duel</div>
+      <div class="ev-text">Ordered to Azkaban in Act III? Challenge Dumbledore, once per game. You both secretly pick a spell:</div>
+      <ul class="duel-rules">${beat('flame', 'vine')}${beat('vine', 'tide')}${beat('tide', 'flame')}</ul>
+      <dl><dt>Same spell</dt><dd>Pick again.</dd><dt>You win</dt><dd>You are safe. Nobody goes to Azkaban.</dd><dt>You lose</dt><dd>You go to Azkaban.</dd></dl></div></div>`;
+}
+
 function sceneSpell(info, kicker) {
   Cinema.play(scene => {
     Sound.scene('spellcard');
-    scene.innerHTML = `<div class="event-card spell-card">${spellFace(info, kicker)}</div>`;
+    scene.innerHTML = `<div class="event-card spell-card">${info === 'duel' ? duelFace(kicker) : spellFace(info, kicker)}</div>`;
     later(scene, 1150, () => { const [x, y] = FX.at(scene.querySelector('.event-card')); FX.burst(x, y, { count: 50, speed: 6, colors: ['#c9a8ff', '#ffe39a', '#fff'] }); });
     return Infinity;
   });
